@@ -123,7 +123,7 @@ function loadReportLinks(symbol: string, baseApi: string) {
       }
       notifyReportLinks()
     })
-    .catch(() => { /* ribbon falls back to the all-white row */ })
+    .catch(() => { /* no report row for this symbol */ })
     .finally(() => { reportLinksInflight.delete(upper) })
 }
 
@@ -413,12 +413,13 @@ export function StockDataRibbon({ symbol }: { symbol: string | null }) {
   // the airtable DB when a TC user clicks the button… if there is no symbol in
   // the db display it white show there is no record."
   //
-  // The server always returns all four so the row never reflows as records come
-  // and go — present=false renders the white, inactive state.
+  // The server returns every base in a fixed order with present=true/false;
+  // only the present ones are drawn (Justin, 11/30), so the order holds.
   // Shared with the pane header, which renders the China score off the same
   // response — see useReportLinksEntry above. Keyed by symbol, so there is no
   // stale-response race to guard against here any more.
   const reportLinks = useReportLinksEntry(symbol)?.links ?? null
+  const presentReports = (reportLinks ?? []).filter((l) => l.present && l.url)
 
   useEffect(() => {
     if (!symbol) { setData(null); return }
@@ -700,49 +701,41 @@ export function StockDataRibbon({ symbol }: { symbol: string | null }) {
         </span>
       </div>
 
-      {/* Report links — static row directly above the watchlists, per Justin's
-          Data Ribbon 2.0 note. Always four buttons in the same order so the row
-          does not reflow between symbols; a base with no record for this symbol
-          renders white and inert rather than disappearing, which is how he asked
-          to see "there is no record". */}
-      <div className="flex items-center gap-2 px-1.5 py-1 text-xs flex-wrap"
-           style={{ background: 'var(--bg-glass)' }}>
-        {(reportLinks ?? [
-          { label: 'Dilution', source: '', present: false, url: '', title: '' },
-          { label: 'Resistance', source: '', present: false, url: '', title: '' },
-          { label: 'China', source: '', present: false, url: '', title: '' },
-          { label: 'Catalysts', source: '', present: false, url: '', title: '' },
-        ]).map((l) => (
-          <button
-            key={l.label}
-            disabled={!l.present}
-            onClick={(e) => {
-              e.stopPropagation()
-              // allowOpenInTab: false — these research pages stay inside TC.
-              if (l.present && l.url) openInViewer(l.url, `${data.Ticker} — ${l.label}`, { allowOpenInTab: false })
-            }}
-            className="px-1 font-medium"
-            style={{
-              // Present: #64b5f6 — the same blue the old Finviz / X / Dividends
-              // / Filings links used. Justin: "see the color on the Resistance
-              // button? It's a darker blue. Anyway you can convert this entire
-              // static row to the blue color that Finviz, X, Dividends, Filings,
-              // etc. has?" That was var(--accent-primary), which is darker and
-              // also theme-dependent, so it drifted per theme; this is fixed.
-              // Absent: white and inert — deliberately not greyed out, because
-              // he asked for white specifically and grey reads as "loading"
-              // next to the other fields.
-              color: l.present ? '#64b5f6' : '#ffffff',
-              cursor: l.present ? 'pointer' : 'default',
-              background: 'transparent',
-              border: 0,
-            }}
-            title={l.present ? (l.title || `Open ${l.label} report`) : `No ${l.label} record for ${data.Ticker}`}
-          >
-            {l.label}
-          </button>
-        ))}
-      </div>
+      {/* Report links — the row directly above the watchlists (Data Ribbon
+          2.0). Justin (11/30): show ONLY the reports this symbol has, in blue,
+          in the server's order (Dilution, Resistance, China, Catalysts,
+          Overview, Earnings). "on a symbol like NVDA where 'Dilution' doesn't
+          matter the UI will be clean and not even display it." This replaces
+          the earlier white "no record" placeholders. A symbol with no reports
+          (or one still loading) shows no row at all. */}
+      {presentReports.length > 0 && (
+        <div className="flex items-center gap-2 px-1.5 py-1 text-xs flex-wrap"
+             style={{ background: 'var(--bg-glass)' }}>
+          {presentReports.map((l) => (
+            <button
+              key={l.label}
+              onClick={(e) => {
+                e.stopPropagation()
+                // allowOpenInTab: false — these research pages stay inside TC.
+                openInViewer(l.url, `${data.Ticker} — ${l.label}`, { allowOpenInTab: false })
+              }}
+              className="px-1 font-medium"
+              style={{
+                // #64b5f6 — the same blue the old Finviz / X / Dividends /
+                // Filings links used (Justin asked for it over the darker,
+                // theme-dependent accent).
+                color: '#64b5f6',
+                cursor: 'pointer',
+                background: 'transparent',
+                border: 0,
+              }}
+              title={l.title || `Open ${l.label} report`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Watchlist row — quick add/remove from inside the ribbon */}
       <WatchlistChips symbol={data.Ticker} />
