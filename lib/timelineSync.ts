@@ -1,5 +1,6 @@
 import type { Alert } from '@/types'
 import { alertMatchKey, normalizeAlertMessage } from '@/lib/alertDedup'
+import { parseEt } from '@/lib/etTime'
 
 /**
  * Timeline sync between the open copies of one login — the pure half.
@@ -54,7 +55,7 @@ export interface TimelineState {
 }
 
 export function alertTime(a: { timestamp: Date | string }): number {
-  return a.timestamp instanceof Date ? a.timestamp.getTime() : new Date(a.timestamp).getTime()
+  return parseEt(a.timestamp).getTime()
 }
 
 /** Newest first; alerts with no usable time go to the bottom. */
@@ -81,14 +82,41 @@ export function sortAlertsByTimestampDesc(alerts: Alert[]): Alert[] {
  * afternoon's. Its dedupKey carries the server's own alert id, which every copy
  * and the startup backfill agree on.
  */
-export function deletionKeys(a: Pick<Alert, 'symbol' | 'type' | 'message' | 'dedupKey'>): string[] {
+export function deletionKeys(a: Pick<Alert, 'symbol' | 'type' | 'message' | 'dedupKey'> & { timestamp?: Alert['timestamp'] }): string[] {
   const keys: string[] = []
   if (a.dedupKey) keys.push(`dk:${a.dedupKey}`)
   if (a.type !== 'tradingview') keys.push(alertMatchKey(a.symbol, a.type, a.message))
+  keys.push(...priceAlertKeys(a))
   return keys
 }
 
-export function isDeletedAlert(a: Pick<Alert, 'symbol' | 'type' | 'message' | 'dedupKey'>, removed: Set<string>): boolean {
+/** Width of one time bucket for matching a price alert across copies. */
+export const PRICE_KEY_BUCKET_MS = 2 * 60_000
+const PRICE_LEVEL = /^Price hit (upper|lower) alert \$([\d.]+)/
+
+/**
+ * A price alert fires on each open copy separately, off that copy's own quote,
+ * so the two never share an id: the dedupKey carries each copy's own
+ * Date.now(), and the message carries the price at that instant ("(now
+ * $2.26)") — so X'ing it on the desktop left it on the laptop (11/30).
+ *
+ * What the copies do agree on is the symbol, the side, the level and roughly
+ * when. Each alert gets a key for its own two-minute bucket and both
+ * neighbours; two copies' alerts share a key when they fired within a couple
+ * of minutes of each other. The same level re-armed and hit again later is a
+ * new alert and is not swallowed.
+ */
+export function priceAlertKeys(a: { type: Alert['type']; symbol: string; message: string; timestamp?: Alert['timestamp'] }): string[] {
+  if (a.type !== 'price' || a.timestamp === undefined) return []
+  const m = PRICE_LEVEL.exec(a.message || '')
+  const t = alertTime(a as { timestamp: Alert['timestamp'] })
+  if (!m || isNaN(t)) return []
+  const b = Math.floor(t / PRICE_KEY_BUCKET_MS)
+  const base = `px:${(a.symbol || '').toUpperCase()}|${m[1]}|${Number(m[2])}`
+  return [b - 1, b, b + 1].map((x) => `${base}|${x}`)
+}
+
+export function isDeletedAlert(a: Pick<Alert, 'symbol' | 'type' | 'message' | 'dedupKey'> & { timestamp?: Alert['timestamp'] }, removed: Set<string>): boolean {
   if (removed.size === 0) return false
   return deletionKeys(a).some((k) => removed.has(k))
 }

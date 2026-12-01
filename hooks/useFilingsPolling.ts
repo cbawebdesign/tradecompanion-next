@@ -5,6 +5,7 @@ import { useStore } from '@/store/useStore'
 import { proxyUrl } from '@/lib/proxyUrl'
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
+import { etSinceParam, parseEt } from '@/lib/etTime'
 
 // Filing from Azure API (matches lx_filing_rss)
 interface Filing {
@@ -62,8 +63,8 @@ export function useFilingsPolling() {
         const params: string[] = []
         if (lastFilingTimeRef.current) {
           // Format: MM/DD/YYYY HH:MM:SS (what .NET DateTime.TryParse expects)
-          const d = new Date(lastFilingTimeRef.current)
-          const formatted = `${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()} ${d.getHours()}:${d.getMinutes()}:${d.getSeconds()}`
+          const d = parseEt(lastFilingTimeRef.current)
+          const formatted = etSinceParam(d)
           params.push(`since=${encodeURIComponent(formatted)}`)
         }
         // Phase 2: server-side subscription filter (opt-in via userKey).
@@ -96,8 +97,8 @@ export function useFilingsPolling() {
 
         // Process new filings (oldest first by time_et or date)
         const sortedFilings = [...watchlistFilings].sort((a, b) => {
-          const timeA = new Date(a.time_et || a.date || 0).getTime()
-          const timeB = new Date(b.time_et || b.date || 0).getTime()
+          const timeA = parseEt(a.time_et || a.date || 0).getTime()
+          const timeB = parseEt(b.time_et || b.date || 0).getTime()
           return timeA - timeB
         })
 
@@ -129,7 +130,7 @@ export function useFilingsPolling() {
             message: `${filing.form}${filing.title ? ': ' + filing.title : ''}`,
             type: 'filing',
             color: alertTypeColorHex('filing'),
-            timestamp: new Date(filing.time_et || filing.date || new Date()),
+            timestamp: parseEt(filing.time_et || filing.date || new Date()),
             read: false,
             url: filing.url,
           })
@@ -152,8 +153,8 @@ export function useFilingsPolling() {
         // Update last filing time for next fetch (use original filings, not filtered)
         // This ensures we track all filings we've seen, not just watchlist ones
         const allSorted = [...filings].sort((a, b) => {
-          const timeA = new Date(a.time_et || a.date || 0).getTime()
-          const timeB = new Date(b.time_et || b.date || 0).getTime()
+          const timeA = parseEt(a.time_et || a.date || 0).getTime()
+          const timeB = parseEt(b.time_et || b.date || 0).getTime()
           return timeA - timeB
         })
         if (allSorted.length > 0) {

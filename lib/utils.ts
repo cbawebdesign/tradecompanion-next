@@ -1,6 +1,7 @@
+import { parseEt } from '@/lib/etTime'
 export function formatDistanceToNow(date: Date | string): string {
   const now = new Date()
-  const then = new Date(date)
+  const then = parseEt(date)
   const seconds = Math.floor((now.getTime() - then.getTime()) / 1000)
 
   if (seconds < 60) {

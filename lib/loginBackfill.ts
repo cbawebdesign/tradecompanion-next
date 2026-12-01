@@ -1,5 +1,6 @@
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
+import { etDateString, parseEt } from '@/lib/etTime'
 
 /**
  * The login backfill, extracted from the hook so it can be tested without a
@@ -64,15 +65,15 @@ export function buildBackfillAlerts(json: BackfillResponse): Alert[] {
 
   for (const r of json.scans ?? []) {
     if (!r?.symbol) continue
-    // Alert Time ET has no zone suffix, so this parses in the user's local
-    // zone — which is ET for this desk, and the same basis the live SignalR
-    // handler stamps on. Keeping both on one basis is what makes the keys
-    // line up for a symbol that already alerted live this session.
-    const when = r.alertTimeEt ? new Date(r.alertTimeEt) : new Date(r.createdUtc)
+    // Alert Time ET has no zone suffix: parseEt reads it as Eastern on every
+    // computer (it used to be read in the computer's own zone, two hours off
+    // on Justin's laptop). Same basis the live SignalR handler stamps on, so
+    // the keys line up for a symbol that already alerted live this session.
+    const when = r.alertTimeEt ? parseEt(r.alertTimeEt) : parseEt(r.createdUtc)
     if (isNaN(when.getTime())) continue
     alerts.push({
       id: newId(),
-      dedupKey: `gain:${r.symbol}:${when.toDateString()}`,
+      dedupKey: `gain:${r.symbol}:${etDateString(when)}`,
       source: 'useLoginBackfill:gainScanner',
       symbol: r.symbol,
       message: `▲ ${Number(r.pct).toFixed(0)}% intraday — $${Number(r.price).toFixed(2)}`,
@@ -85,7 +86,7 @@ export function buildBackfillAlerts(json: BackfillResponse): Alert[] {
 
   for (const r of json.catalysts ?? []) {
     if (!r?.symbol || !r?.title) continue
-    const when = new Date(r.modifiedUtc)
+    const when = parseEt(r.modifiedUtc)
     if (isNaN(when.getTime())) continue
     alerts.push({
       id: newId(),

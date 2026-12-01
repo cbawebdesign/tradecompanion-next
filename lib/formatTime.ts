@@ -14,26 +14,33 @@
  * renders midnight as "24:00:00" in V8, so a 00:xx alert would read as
  * tomorrow. hourCycle 'h23' pins the range to 00–23 regardless of what the
  * locale would otherwise choose, and en-GB agrees with it rather than fighting
- * it. Formatting is in the browser's own zone, which is ET on this desk and is
- * the basis every alert timestamp already uses.
+ * it.
+ *
+ * Always Eastern, whatever zone the computer is set to (Justin's laptop runs
+ * two hours behind his desktop, 11/30). Every copy shows the same clock for
+ * the same alert, and it's the clock the market runs on.
  */
+import { ET_ZONE, etDateString, parseEt } from '@/lib/etTime'
+
 
 const TIME_OPTS: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
   hourCycle: 'h23',
+  timeZone: ET_ZONE,
 }
 
 const DATE_OPTS: Intl.DateTimeFormatOptions = {
   month: '2-digit',
   day: '2-digit',
   year: '2-digit',
+  timeZone: ET_ZONE,
 }
 
 /** 24-hour clock, e.g. "09:30:00", "23:00:00", "00:05:12". */
 export function formatClock(date: Date | string | number): string {
-  const d = new Date(date)
+  const d = parseEt(date)
   if (isNaN(d.getTime())) return ''
   return d.toLocaleTimeString('en-GB', TIME_OPTS)
 }
@@ -46,10 +53,10 @@ export function formatClock(date: Date | string | number): string {
  * time-only so the common case keeps its width.
  */
 export function formatClockWithDate(date: Date | string | number): string {
-  const d = new Date(date)
+  const d = parseEt(date)
   if (isNaN(d.getTime())) return ''
   const time = formatClock(d)
-  if (d.toDateString() !== new Date().toDateString()) {
+  if (etDateString(d) !== etDateString()) {
     return `${d.toLocaleDateString('en-US', DATE_OPTS)} ${time}`
   }
   return time

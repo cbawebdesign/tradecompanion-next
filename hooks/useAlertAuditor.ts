@@ -13,6 +13,7 @@ import { alertMatchKey } from '@/lib/alertDedup'
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
 import { parseTvPayload } from '@/lib/tvPayload'
+import { etMidnight, parseEt } from '@/lib/etTime'
 
 // Module-level state to survive React remounts
 let lastAuditTime: Date | null = null
@@ -46,7 +47,7 @@ function resolveAuditTimestamp(item: any): Date {
   ]
   for (const v of candidates) {
     if (!v) continue
-    const d = new Date(v)
+    const d = parseEt(v)
     if (!isNaN(d.getTime())) return d
   }
   return new Date()
@@ -155,7 +156,7 @@ export function useAlertAuditor() {
       const sinceCandidates = [
         lastAuditTime ? lastAuditTime.getTime() : 0,
         cleared || 0,
-        new Date(new Date().setHours(0, 0, 0, 0)).getTime(),
+        etMidnight().getTime(),
       ]
       const since = new Date(Math.max(...sinceCandidates))
       const sinceStr = since.toISOString()

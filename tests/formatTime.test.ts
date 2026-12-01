@@ -2,9 +2,16 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { formatClock, formatClockWithDate } from '../lib/formatTime'
+import { etWallToDate } from '../lib/etTime'
 
-const at = (h: number, m: number, s = 0) => {
-  const d = new Date(); d.setHours(h, m, s, 0); return d
+// Times are shown in Eastern on every computer (11/30), so build them in
+// Eastern: today's Eastern date at h:m:s Eastern.
+const etToday = () => {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number)
+  return { y: p[0], mo: p[1] - 1, d: p[2] }
+}
+const at = (h: number, m: number, s = 0, daysAgo = 0) => {
+  const t = etToday(); return etWallToDate(t.y, t.mo, t.d - daysAgo, h, m, s)
 }
 
 describe('formatClock', () => {
@@ -45,8 +52,16 @@ describe('formatClockWithDate', () => {
   })
 
   it('prefixes an older row with MM/DD/YY', () => {
-    const d = new Date(); d.setDate(d.getDate() - 3); d.setHours(21, 4, 5, 0)
-    expect(formatClockWithDate(d)).toMatch(/^\d{2}\/\d{2}\/\d{2} 21:04:05$/)
+    expect(formatClockWithDate(at(21, 4, 5, 3))).toMatch(/^\d{2}\/\d{2}\/\d{2} 21:04:05$/)
+  })
+})
+
+describe('Eastern on every computer', () => {
+  it('shows the Eastern clock for an instant, whatever the zone', () => {
+    // 22:40:45Z on Nov 30 is 17:40:45 Eastern (EST).
+    expect(formatClock(new Date('2026-11-30T22:40:45Z'))).toBe('17:40:45')
+    // A zone-less server time is Eastern wall clock already.
+    expect(formatClock('2026-11-30T17:40:45.943')).toBe('17:40:45')
   })
 })
 

@@ -1,6 +1,7 @@
 import type { Alert } from '@/types'
 import { normalizeAlertMessage } from '@/lib/alertDedup'
 import { shouldBlacklistAlert } from '@/lib/excludePrPatterns'
+import { parseEt } from '@/lib/etTime'
 
 /**
  * The news list under the data ribbon for one symbol: live alerts from the
@@ -71,7 +72,7 @@ export function buildRibbonAlerts(
   db: Alert[],
   opts: { excludePrPatterns?: string; sinceMs: number; historySinceMs?: number },
 ): Alert[] {
-  const ts = (a: Alert) => new Date(a.timestamp).getTime()
+  const ts = (a: Alert) => parseEt(a.timestamp).getTime()
   const historySinceMs = opts.historySinceMs ?? opts.sinceMs
 
   const merged = [...live, ...db]

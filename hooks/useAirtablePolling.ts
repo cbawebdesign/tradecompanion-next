@@ -13,6 +13,7 @@ import { useStore } from '@/store/useStore'
 import { prevMarketCloseISO } from '@/lib/marketCalendar'
 import { resolveReportSymbol } from '@/lib/reportSymbol'
 import type { Alert } from '@/types'
+import { parseEt } from '@/lib/etTime'
 
 const AIRTABLE_BASE_ID = 'appeLF4Ky4hRGHUpH'
 const AIRTABLE_TABLE_ID = 'tblJkVNN7iwtlb3WJ'
@@ -95,7 +96,7 @@ export function useAirtablePolling() {
           const title = f.title || ''
           const creator = f.creator || f['dc:creator'] || ''
           const link = f.link || ''
-          const pubDate = f.pubDate ? new Date(f.pubDate) : new Date()
+          const pubDate = f.pubDate ? parseEt(f.pubDate) : new Date()
 
           // The ticker lives in `creator`, not `title`. Justin's bots write a row
           // as creator="MSS", title="China", and TC composes "MSS: China" — which

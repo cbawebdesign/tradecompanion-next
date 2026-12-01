@@ -12,6 +12,7 @@ import {
   sortAlertsByTimestampDesc, deletionKeys, isDeletedAlert, addRemovedKeys, emitTimelineAction,
   applyRemoteMessage, type TimelineMessage,
 } from '@/lib/timelineSync'
+import { parseEt } from '@/lib/etTime'
 
 // Pane identifiers for focus management
 export type PaneId = 'watchlist' | 'alertbar' | 'alerts' | 'scanner' | null
@@ -273,7 +274,7 @@ export const useStore = create<AppState>()(
         if (state.clearedSince) {
           const ts = alert.timestamp instanceof Date
             ? alert.timestamp.getTime()
-            : new Date(alert.timestamp).getTime()
+            : parseEt(alert.timestamp).getTime()
           if (isNaN(ts) || ts < state.clearedSince) {
             if (tvDiag) console.warn('[TVDIAG] DROPPED: cleared-floor', { symbol: alert.symbol, tsValid: !isNaN(ts), ts, clearedSince: state.clearedSince })
             return state
@@ -358,7 +359,7 @@ export const useStore = create<AppState>()(
           gated = gated.filter(a => {
             const ts = a.timestamp instanceof Date
               ? a.timestamp.getTime()
-              : new Date(a.timestamp).getTime()
+              : parseEt(a.timestamp).getTime()
             return !isNaN(ts) && ts >= floor
           })
         }

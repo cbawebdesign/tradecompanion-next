@@ -1,3 +1,4 @@
+import { ET_ZONE, etDateString, parseEt } from '@/lib/etTime'
 /**
  * The Library tab — Justin's spec ("Trade Companion — Library tab", 11/19):
  * curated YouTube videos and Substack articles from his YouTube TC and
@@ -291,19 +292,20 @@ export function results(items: LibraryItem[], opts: { query: string; tag: string
  */
 export function formatLibraryTime(iso: string | null, now: Date = new Date()): string {
   if (!iso) return ''
-  const d = new Date(iso)
+  const d = parseEt(iso)
   if (isNaN(d.getTime())) return ''
-  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  if (d.toDateString() === now.toDateString()) return time
-  return `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(-2)} ${time}`
+  // Eastern, like every other clock in TC, whatever zone the computer is in.
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ET_ZONE })
+  if (etDateString(d) === etDateString(now)) return time
+  return `${d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit', timeZone: ET_ZONE })} ${time}`
 }
 
 /** Preview line date: "Nov 14, 2026". */
 export function formatLibraryDate(iso: string | null): string {
   if (!iso) return ''
-  const d = new Date(iso)
+  const d = parseEt(iso)
   if (isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: ET_ZONE })
 }
 
 /**

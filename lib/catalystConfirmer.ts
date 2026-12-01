@@ -21,6 +21,7 @@
 
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
+import { parseEt } from '@/lib/etTime'
 
 export interface PendingCatalyst {
   symbol: string
@@ -111,7 +112,7 @@ class CatalystConfirmer {
     const match = this.pending.find(p => p.symbol === symbol)
     if (!match) return
 
-    const barTime = bar.t ? (typeof bar.t === 'string' ? new Date(bar.t) : bar.t) : new Date()
+    const barTime = bar.t ? (typeof bar.t === 'string' ? parseEt(bar.t) : bar.t) : new Date()
 
     if (barTime >= match.expires) {
       this.drop(match)
@@ -189,7 +190,7 @@ export function buildConfirmedAlert(cat: PendingCatalyst, bar: BarLike): Alert {
     message: `${cat.title}${priceSuffix}`,
     type: 'catalyst',
     color: alertTypeColorHex('catalyst'),
-    timestamp: bar.t ? (typeof bar.t === 'string' ? new Date(bar.t) : bar.t) : new Date(),
+    timestamp: bar.t ? (typeof bar.t === 'string' ? parseEt(bar.t) : bar.t) : new Date(),
     read: false,
     url: cat.resourceId ? `/api/pr?id=${cat.resourceId}` : undefined,
   }

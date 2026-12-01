@@ -21,6 +21,7 @@ import { openInViewer } from '@/lib/linkViewer'
 import { clipboardTextForAlert, popupTitleForAlert } from '@/lib/alertClipboard'
 import { copyToClipboard } from '@/lib/clipboard'
 import type { Alert } from '@/types'
+import { parseEt } from '@/lib/etTime'
 
 // Module-level cache for AlertsBySymbol results — survives remounts
 const dbAlertsCache: Record<string, Alert[]> = {}
@@ -265,20 +266,20 @@ export function AlertsPage({ isPopout = false }: AlertsPageProps) {
             symbol: fetchedFor,
             message: `@${t.source}: ${t.text}`,
             type: 'tweet', color: '',
-            timestamp: new Date(t.time), read: false,
+            timestamp: parseEt(t.time), read: false,
             url: tweetUrl,
           })
         })
         data.filings?.forEach((f: any) => {
-          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: fetchedFor, message: f.text, type: 'filing', color: '', timestamp: new Date(f.time), read: false, url: f.url })
+          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: fetchedFor, message: f.text, type: 'filing', color: '', timestamp: parseEt(f.time), read: false, url: f.url })
         })
         data.tradeExchange?.forEach((tx: any) => {
-          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: fetchedFor, message: tx.text, type: 'trade_exchange', color: '', timestamp: new Date(tx.time), read: false })
+          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: fetchedFor, message: tx.text, type: 'trade_exchange', color: '', timestamp: parseEt(tx.time), read: false })
         })
         data.tradingView?.forEach((tv: any) => {
           // Same unwrap as the timeline — see lib/tvPayload.
           const tvp = parseTvPayload(tv.text)
-          mapped.push({ id: `db-tv-${tv.time}`, symbol: fetchedFor, message: tvp.text, type: 'tradingview', color: '', timestamp: new Date(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
+          mapped.push({ id: `db-tv-${tv.time}`, symbol: fetchedFor, message: tvp.text, type: 'tradingview', color: '', timestamp: parseEt(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
         })
         data.catalysts?.forEach((c: any) => {
           const catUrl = c.resource_id ? `/api/pr?id=${encodeURIComponent(c.resource_id)}` : undefined
@@ -287,7 +288,7 @@ export function AlertsPage({ isPopout = false }: AlertsPageProps) {
             symbol: fetchedFor,
             message: c.text,
             type: 'catalyst', color: '',
-            timestamp: new Date(c.time), read: false,
+            timestamp: parseEt(c.time), read: false,
             url: catUrl,
           })
         })
