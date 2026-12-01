@@ -23,7 +23,7 @@ const SPEC: Record<string, string> = {
   trade_exchange: '#fdba74',
   catalyst: '#00e676',
   filing: '#60a5fa',
-  news: '#2563eb',
+  news: '#93c5fd',
   tweet: '#38bdf8',
   tradingview: '#34d399',
   scanner: '#22c55e',
@@ -49,15 +49,20 @@ describe('the colour table', () => {
     }
   })
 
-  it('press releases are dark blue, not purple', () => {
-    // The actual request. #7c4dff is the purple that kept reaching him.
-    expect(alertTypeColorHex('news')).toBe('#2563eb')
+  it('press releases are pale blue: not purple, not the dark blue he could not read', () => {
+    // #7c4dff is the purple that kept reaching him; #2563eb was too dark (12/1).
+    expect(alertTypeColorHex('news')).toBe('#93c5fd')
     expect(alertTypeColorHex('news')).not.toBe('#7c4dff')
+    expect(alertTypeColorHex('news')).not.toBe('#2563eb')
+  })
+
+  it('a press release stamped with the old dark blue shows in the new colour', () => {
+    expect(alertDisplayColor({ type: 'news', color: '#2563eb' })).toBe('#93c5fd')
   })
 
   it('falls back to the type colour when an alert carries none', () => {
-    expect(alertDisplayColor({ type: 'news', color: '' })).toBe('#2563eb')
-    expect(alertDisplayColor({ type: 'news', color: null })).toBe('#2563eb')
+    expect(alertDisplayColor({ type: 'news', color: '' })).toBe('#93c5fd')
+    expect(alertDisplayColor({ type: 'news', color: null })).toBe('#93c5fd')
   })
 
   it('still honours a per-alert colour when one is set', () => {
