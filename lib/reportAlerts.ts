@@ -1,5 +1,6 @@
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
+import { parseEt } from '@/lib/etTime'
 
 /**
  * Airtable report rows from /AlertsBySymbol, as data-ribbon alerts.
@@ -38,7 +39,7 @@ export function mapReportAlerts(rows: ReportRow[] | undefined, symbol: string): 
   if (!rows?.length) return []
   const out: Alert[] = []
   for (const r of rows) {
-    const when = new Date(r.time ?? '')
+    const when = parseEt(r.time ?? '')
     if (isNaN(when.getTime())) continue
     const title = (r.text || '').trim()
     out.push({

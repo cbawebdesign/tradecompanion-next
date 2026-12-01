@@ -4,6 +4,7 @@ import {
   clampLayout, normalizeItems, results, savedItems, search, setHiddenSources, sourceKey, sourceList, toggleSave, undismiss, visibleToolbar, embedUrl,
   type LibraryItem, type LibraryState,
 } from '@/lib/library'
+import { etWallToDate } from '../lib/etTime'
 
 const NOW = Date.parse('2026-11-19T15:00:00Z')
 
@@ -161,10 +162,11 @@ describe('Search', () => {
 
 describe('formatting', () => {
   it('today shows the time; earlier shows M/D/YY and the time, never a weekday', () => {
-    const now = new Date(2026, 10, 19, 15, 0)
-    expect(formatLibraryTime(new Date(2026, 10, 19, 8, 0).toISOString(), now)).toBe('08:00')
-    expect(formatLibraryTime(new Date(2026, 10, 7, 8, 0).toISOString(), now)).toBe('11/7/26 08:00')
-    expect(formatLibraryTime(new Date(2026, 10, 13, 17, 52).toISOString(), now)).toBe('11/13/26 17:52')
+    // Eastern, whatever zone the computer is in (11/30).
+    const now = etWallToDate(2026, 10, 19, 15, 0)
+    expect(formatLibraryTime(etWallToDate(2026, 10, 19, 8, 0).toISOString(), now)).toBe('08:00')
+    expect(formatLibraryTime(etWallToDate(2026, 10, 7, 8, 0).toISOString(), now)).toBe('11/7/26 08:00')
+    expect(formatLibraryTime(etWallToDate(2026, 10, 13, 17, 52).toISOString(), now)).toBe('11/13/26 17:52')
   })
 
   it('embeds from youtube.com so a Premium sign-in carries over', () => {

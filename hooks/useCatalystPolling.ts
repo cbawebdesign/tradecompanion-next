@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useStore } from '@/store/useStore'
 import { proxyUrl } from '@/lib/proxyUrl'
 import { catalystConfirmer } from '@/lib/catalystConfirmer'
+import { etSinceParam, parseEt } from '@/lib/etTime'
 
 interface CatalystItem {
   symbol: string
@@ -48,8 +49,8 @@ export function useCatalystPolling() {
       try {
         let url = apiUrl
         if (lastTimeRef.current) {
-          const d = new Date(lastTimeRef.current)
-          const formatted = `${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()} ${d.getHours()}:${d.getMinutes()}:${d.getSeconds()}`
+          const d = parseEt(lastTimeRef.current)
+          const formatted = etSinceParam(d)
           url += `?since=${encodeURIComponent(formatted)}`
         }
 
@@ -67,7 +68,7 @@ export function useCatalystPolling() {
 
         // Sort oldest first
         const sorted = [...items].sort((a, b) =>
-          new Date(a.saveTime_et).getTime() - new Date(b.saveTime_et).getTime()
+          parseEt(a.saveTime_et).getTime() - parseEt(b.saveTime_et).getTime()
         )
 
         let newCount = 0
@@ -82,7 +83,7 @@ export function useCatalystPolling() {
 
           // Hand off to the confirmation gate instead of firing immediately —
           // alert only shows once price/volume confirms the catalyst.
-          const saveTime = new Date(item.saveTime_et)
+          const saveTime = parseEt(item.saveTime_et)
           if (isNaN(saveTime.getTime())) continue
           const result = catalystConfirmer.track({
             symbol: item.symbol.toUpperCase(),

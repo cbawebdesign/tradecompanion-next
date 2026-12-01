@@ -22,6 +22,7 @@ import { clipboardTextForAlert, popupTitleForAlert } from '@/lib/alertClipboard'
 import { prevMarketCloseISO } from '@/lib/marketCalendar'
 import { WatchlistSubscriptionsModal } from './WatchlistSubscriptionsModal'
 import type { Alert } from '@/types'
+import { parseEt } from '@/lib/etTime'
 
 // Module-level cache for AlertsBySymbol results — survives remounts
 const dbAlertsCache: Record<string, Alert[]> = {}
@@ -53,23 +54,23 @@ async function prefetchRibbon(symbols: string[], baseUrl: string, _userKey: stri
         const mapped: Alert[] = []
         data.tweets?.forEach((t: any) => {
           const tweetUrl = t.id_long ? `https://x.com/${t.source}/status/${t.id_long}` : undefined
-          mapped.push({ id: `db-tweet-${t.time}-${t.source}`, symbol: sym, message: `@${t.source}: ${t.text}`, type: 'tweet', color: '#1da1f2', timestamp: new Date(t.time), read: false, url: tweetUrl })
+          mapped.push({ id: `db-tweet-${t.time}-${t.source}`, symbol: sym, message: `@${t.source}: ${t.text}`, type: 'tweet', color: '#1da1f2', timestamp: parseEt(t.time), read: false, url: tweetUrl })
         })
         data.filings?.forEach((f: any) => {
-          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: sym, message: f.text, type: 'filing', color: '#00bcd4', timestamp: new Date(f.time), read: false, url: f.url })
+          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: sym, message: f.text, type: 'filing', color: '#00bcd4', timestamp: parseEt(f.time), read: false, url: f.url })
         })
         data.tradeExchange?.forEach((tx: any) => {
-          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: sym, message: `[${tx.source}] ${tx.text}`, type: 'trade_exchange', color: '#eab308', timestamp: new Date(tx.time), read: false })
+          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: sym, message: `[${tx.source}] ${tx.text}`, type: 'trade_exchange', color: '#eab308', timestamp: parseEt(tx.time), read: false })
         })
         data.tradingView?.forEach((tv: any) => {
           // Same unwrap as the timeline — these rows were showing the raw
           // JSON body for a webhook that names its own title/url.
           const tvp = parseTvPayload(tv.text)
-          mapped.push({ id: `db-tv-${tv.time}`, symbol: sym, message: tvp.text, type: 'tradingview', color: '#4caf50', timestamp: new Date(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
+          mapped.push({ id: `db-tv-${tv.time}`, symbol: sym, message: tvp.text, type: 'tradingview', color: '#4caf50', timestamp: parseEt(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
         })
         data.catalysts?.forEach((c: any) => {
           const catUrl = c.resource_id ? `/api/pr?id=${c.resource_id}` : undefined
-          mapped.push({ id: `db-cat-${c.time}-${c.symbol}`, symbol: sym, message: c.text, type: 'catalyst', color: '#9c27b0', timestamp: new Date(c.time), read: false, url: catUrl })
+          mapped.push({ id: `db-cat-${c.time}-${c.symbol}`, symbol: sym, message: c.text, type: 'catalyst', color: '#9c27b0', timestamp: parseEt(c.time), read: false, url: catUrl })
         })
         // Airtable reports. The server has always returned these; no call site
         // ever read them. See lib/reportAlerts.
@@ -242,22 +243,22 @@ export function Watchlist({ isPopout = false }: WatchlistProps) {
         data.tweets?.forEach((t: any) => {
           // Build tweet URL from source (username) — AlertsBySymbol returns source=username
           const tweetUrl = t.id_long ? `https://x.com/${t.source}/status/${t.id_long}` : undefined
-          mapped.push({ id: `db-tweet-${t.time}-${t.source}`, symbol: fetchedFor, message: `@${t.source}: ${t.text}`, type: 'tweet', color: '#1da1f2', timestamp: new Date(t.time), read: false, url: tweetUrl })
+          mapped.push({ id: `db-tweet-${t.time}-${t.source}`, symbol: fetchedFor, message: `@${t.source}: ${t.text}`, type: 'tweet', color: '#1da1f2', timestamp: parseEt(t.time), read: false, url: tweetUrl })
         })
         data.filings?.forEach((f: any) => {
-          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: fetchedFor, message: f.text, type: 'filing', color: '#00bcd4', timestamp: new Date(f.time), read: false, url: f.url })
+          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: fetchedFor, message: f.text, type: 'filing', color: '#00bcd4', timestamp: parseEt(f.time), read: false, url: f.url })
         })
         data.tradeExchange?.forEach((tx: any) => {
-          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: fetchedFor, message: `[${tx.source}] ${tx.text}`, type: 'trade_exchange', color: '#eab308', timestamp: new Date(tx.time), read: false })
+          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: fetchedFor, message: `[${tx.source}] ${tx.text}`, type: 'trade_exchange', color: '#eab308', timestamp: parseEt(tx.time), read: false })
         })
         data.tradingView?.forEach((tv: any) => {
           // Same unwrap as the timeline — see lib/tvPayload.
           const tvp = parseTvPayload(tv.text)
-          mapped.push({ id: `db-tv-${tv.time}`, symbol: fetchedFor, message: tvp.text, type: 'tradingview', color: '#4caf50', timestamp: new Date(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
+          mapped.push({ id: `db-tv-${tv.time}`, symbol: fetchedFor, message: tvp.text, type: 'tradingview', color: '#4caf50', timestamp: parseEt(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
         })
         data.catalysts?.forEach((c: any) => {
           const catUrl = c.resource_id ? `/api/pr?id=${c.resource_id}` : undefined
-          mapped.push({ id: `db-cat-${c.time}-${c.symbol}`, symbol: fetchedFor, message: c.text, type: 'catalyst', color: '#9c27b0', timestamp: new Date(c.time), read: false, url: catUrl })
+          mapped.push({ id: `db-cat-${c.time}-${c.symbol}`, symbol: fetchedFor, message: c.text, type: 'catalyst', color: '#9c27b0', timestamp: parseEt(c.time), read: false, url: catUrl })
         })
         mapped.push(...mapReportAlerts(data.reports, fetchedFor))
         // Cache regardless of whether the user is still on this symbol — a

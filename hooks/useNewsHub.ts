@@ -8,6 +8,7 @@ import { proxyUrl } from '@/lib/proxyUrl'
 import { buildExcludePrRegex, isBlacklistedPr } from '@/lib/excludePrPatterns'
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
+import { parseEt } from '@/lib/etTime'
 
 const NEWS_HUB_URL = 'https://stage.news.scanzzers.com/newshub'
 const MACHINE_LOGIN_URL = 'https://stage.scanzzers.com/auth/machine-login'
@@ -95,9 +96,9 @@ export function useNewsHub() {
           type: 'news',
           color: alertTypeColorHex('news'),
           timestamp: data.savetime_et
-            ? new Date(data.savetime_et)
+            ? parseEt(data.savetime_et)
             : data.time_et
-              ? new Date(data.time_et)
+              ? parseEt(data.time_et)
               : new Date(),
           read: false,
           url,

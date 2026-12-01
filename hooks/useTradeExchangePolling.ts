@@ -5,6 +5,7 @@ import { useStore } from '@/store/useStore'
 import { proxyUrl } from '@/lib/proxyUrl'
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
+import { etSinceParam, parseEt } from '@/lib/etTime'
 
 interface TradeExchangePost {
   id: string
@@ -60,8 +61,8 @@ export function useTradeExchangePolling() {
         let url = apiUrl
         const params: string[] = []
         if (lastTimeRef.current) {
-          const d = new Date(lastTimeRef.current)
-          const formatted = `${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()} ${d.getHours()}:${d.getMinutes()}:${d.getSeconds()}`
+          const d = parseEt(lastTimeRef.current)
+          const formatted = etSinceParam(d)
           params.push(`since=${encodeURIComponent(formatted)}`)
         }
         // Phase 2: server-side subscription filter (opt-in via userKey).
@@ -79,7 +80,7 @@ export function useTradeExchangePolling() {
 
         // Sort oldest first
         const sorted = [...posts].sort((a, b) =>
-          new Date(a.save_time_utc).getTime() - new Date(b.save_time_utc).getTime()
+          parseEt(a.save_time_utc).getTime() - parseEt(b.save_time_utc).getTime()
         )
 
 
@@ -133,7 +134,7 @@ export function useTradeExchangePolling() {
             message: `[${post.source}] ${post.content}`,
             type: 'trade_exchange',
             color: alertTypeColorHex('trade_exchange'),
-            timestamp: new Date(post.save_time_utc),
+            timestamp: parseEt(post.save_time_utc),
             read: false,
           }
 

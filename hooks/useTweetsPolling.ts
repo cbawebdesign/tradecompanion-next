@@ -7,6 +7,7 @@ import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
 import { prevMarketCloseISO } from '@/lib/marketCalendar'
 import { isStaleTweet } from '@/lib/tweetAge'
+import { parseEt } from '@/lib/etTime'
 
 // Matches cosmos_tweet from Azure backend.
 // id_long is serialized as a string (not number) because Twitter IDs are
@@ -109,7 +110,7 @@ export function useTweetsPolling() {
             ? `https://x.com/${tweet.username}/status/${tweetId}`
             : undefined
           const tweetText = `@${tweet.username}: ${tweet.text}`
-          const tweetTime = new Date(tweet.created_at)
+          const tweetTime = parseEt(tweet.created_at)
 
           // XshowAllTweets — pipe-separated usernames whose tweets always pass
           // regardless of symbol match (matches legacy desktop's XshowAllTweets

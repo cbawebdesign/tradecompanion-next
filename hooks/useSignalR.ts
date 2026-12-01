@@ -15,6 +15,7 @@ import { parseTvPayload, isTvSymbol } from '@/lib/tvPayload'
 import { tvBackfillIdentities } from '@/lib/tvBackfillIdentities'
 import { notifyRemoteUserState, requestUserStateCatchUp } from '@/hooks/useCosmosSync'
 import { timelineSyncConnected, handleTimelineSyncMessage } from '@/lib/timelineSyncClient'
+import { etDateString, parseEt } from '@/lib/etTime'
 
 interface NegotiateResult {
   url: string
@@ -22,6 +23,11 @@ interface NegotiateResult {
 }
 
 const TOKEN_REFRESH_MS = 40 * 60 * 1000    // 40 minutes (tokens expire ~45 min)
+/** Restart backoff once the library's own reconnect has given up. */
+const RESTART_MIN_MS = 5_000
+const RESTART_MAX_MS = 60_000
+/** At most one timeline re-check a minute from focus / wake. */
+const FOCUS_HELLO_MS = 60_000
 const STALE_QUOTE_MS = 3 * 60 * 1000       // 3 minutes — re-sub if no update
 const STALE_CHECK_INTERVAL_MS = 30 * 1000   // check every 30 seconds
 const QUOTE_BATCH_FLUSH_MS = 250            // flush quote buffer every 250ms
@@ -103,7 +109,7 @@ function buildTvAlert(data: any): Alert {
     message: rawText || JSON.stringify(data),
     type: 'tradingview',
     color: alertTypeColorHex('tradingview'),
-    timestamp: data.received_utc ? new Date(data.received_utc) : new Date(),
+    timestamp: data.received_utc ? parseEt(data.received_utc) : new Date(),
     read: false,
     // Makes the row clickable and routes it through TC's popup like every
     // other alert url. Omitted entirely for plain text, which carries none.
@@ -226,6 +232,10 @@ export function useSignalR() {
     }
 
     let cancelled = false
+    let restartTimer: ReturnType<typeof setTimeout> | null = null
+    let restartDelay = RESTART_MIN_MS
+    let restartNow: (why: string) => void = () => {}
+    let lastFocusHello = 0
     let tokenRefreshTimer: ReturnType<typeof setInterval> | null = null
     let staleQuoteTimer: ReturnType<typeof setInterval> | null = null
 
@@ -289,9 +299,9 @@ export function useSignalR() {
           }
         })
 
-        connection.onreconnected(async () => {
-          console.log('SignalR: Reconnected')
-          setConnectionState('connected')
+        // Everything a socket that was down has to catch up on. Shared by the
+        // library's own reconnect and by our restart after it gives up.
+        const catchUp = async (reason: string) => {
           // Re-subscribe to alert triggers for local hub
           if (isLocalHub) {
             try {
@@ -308,18 +318,55 @@ export function useSignalR() {
           // Catch up on anything the socket missed while it was down. For a
           // 24/7 user this is the only time the TV backfill ever runs again
           // after the tab was first opened.
-          tvBackfillRef.current?.('reconnect')
+          tvBackfillRef.current?.(reason)
           // And the timeline: deletes / clears made on another open copy while
           // this one slept went into the gap. Any running copy answers.
-          timelineSyncConnected('reconnect')
+          timelineSyncConnected(reason)
           // Same for live sync: a save made on another computer while this
           // socket was down sent its "userStateChanged" into the gap.
           requestUserStateCatchUp()
+        }
+
+        connection.onreconnected(async () => {
+          console.log('SignalR: Reconnected')
+          setConnectionState('connected')
+          restartDelay = RESTART_MIN_MS
+          await catchUp('reconnect')
         })
+
+        // The library retries four times over ~42s, then gives up for good —
+        // a laptop asleep for a minute came back with a dead socket: no live
+        // alerts and no timeline sync until a refresh. Keep trying, backing off
+        // to once a minute, and try at once when the computer wakes or the
+        // network comes back (see the listeners below).
+        restartNow = (why: string) => {
+          if (cancelled || connection.state !== HubConnectionState.Disconnected) return
+          if (restartTimer) { clearTimeout(restartTimer); restartTimer = null }
+          restartTimer = setTimeout(async () => {
+            restartTimer = null
+            if (cancelled || connection.state !== HubConnectionState.Disconnected) return
+            try {
+              setConnectionState('connecting')
+              if (!isLocalHub) negotiateRef.current = await negotiate(config.hubUrl, signalRUserId(config))
+              if (cancelled) return
+              await connection.start()
+              console.log(`SignalR: Restarted (${why})`)
+              setConnectionState('connected')
+              restartDelay = RESTART_MIN_MS
+              await catchUp('reconnect')
+            } catch (e) {
+              console.warn('SignalR: Restart failed, will retry', e)
+              setConnectionState('disconnected')
+              restartDelay = Math.min(restartDelay * 2, RESTART_MAX_MS)
+              restartNow('retry')
+            }
+          }, why === 'retry' || why === 'closed' ? restartDelay : 0)
+        }
 
         connection.onclose(() => {
           console.log('SignalR: Disconnected')
           setConnectionState('disconnected')
+          restartNow('closed')
         })
 
         // Event handlers - BroadcastQuotes is the main one from QuoteManager
@@ -428,7 +475,7 @@ export function useSignalR() {
             message,
             type: alertType,
             color: data.color || '#4caf50',
-            timestamp: new Date(data.time) || new Date(),
+            timestamp: parseEt(data.time) || new Date(),
             read: false,
             url,
           }
@@ -478,7 +525,7 @@ export function useSignalR() {
           // Use the filing's recorded time (time_et / date / save_time) rather
           // than receive-time so chronological sort across sources is meaningful.
           const filingTimeRaw = data.time_et || data.date || data.save_time || data.Save_Time || null
-          const filingTimestamp = filingTimeRaw ? new Date(filingTimeRaw) : new Date()
+          const filingTimestamp = filingTimeRaw ? parseEt(filingTimeRaw) : new Date()
           const alert: Alert = {
             id: crypto.randomUUID(),
             dedupKey: dcn ? `filing:${cik}-${dcn}` : `filing:${matchedSymbol}-${formType}-${Date.now()}`,
@@ -536,7 +583,7 @@ export function useSignalR() {
             message: src ? `[${src}] ${content}` : content,
             type: 'trade_exchange',
             color: alertTypeColorHex('trade_exchange'),
-            timestamp: data.save_time_utc ? new Date(data.save_time_utc) : new Date(),
+            timestamp: data.save_time_utc ? parseEt(data.save_time_utc) : new Date(),
             read: false,
           }
           addAlert(alert)
@@ -554,7 +601,7 @@ export function useSignalR() {
           const resId = data.resource_id || data.Resource_id || ''
 
           if (!symbol || !title || !saveTimeRaw) return
-          const saveTime = new Date(saveTimeRaw)
+          const saveTime = parseEt(saveTimeRaw)
           if (isNaN(saveTime.getTime())) return
 
           catalystConfirmer.track({
@@ -574,7 +621,7 @@ export function useSignalR() {
           const headline = data.headline || data.title || data.Title || ''
           const storyId = data.story_id || data.storyId || data.resource_id || ''
           const url = storyId ? `/api/pr?id=${storyId}` : undefined
-          const ts = data.savetime_et ? new Date(data.savetime_et) : data.time_et ? new Date(data.time_et) : new Date()
+          const ts = data.savetime_et ? parseEt(data.savetime_et) : data.time_et ? parseEt(data.time_et) : new Date()
 
           // Ambulance-chaser / class-action PR blacklist
           const blacklistRegex = buildExcludePrRegex(configRef.current.excludePrPatterns)
@@ -657,7 +704,7 @@ export function useSignalR() {
             // always wants, not watchlist-gated news.
             type: 'rss',
             color: data.color || alertTypeColorHex('rss'),
-            timestamp: data.timestamp ? new Date(data.timestamp) : new Date(),
+            timestamp: data.timestamp ? parseEt(data.timestamp) : new Date(),
             read: false,
             url: data.url || undefined,
           }
@@ -679,13 +726,13 @@ export function useSignalR() {
           const price = Number(data.price || 0)
           const alert: Alert = {
             id: crypto.randomUUID(),
-            dedupKey: `gain:${symbol}:${new Date().toDateString()}`,  // one per symbol per day (matches server dedup + survives reconnect replay)
+            dedupKey: `gain:${symbol}:${etDateString()}`,  // one per symbol per day (matches server dedup + survives reconnect replay)
             source: 'useSignalR:gainScanner',
             symbol,
             message: `▲ ${pct.toFixed(0)}% intraday — $${price.toFixed(2)}`,
             type: 'scanner',
             color: alertTypeColorHex('scanner'),
-            timestamp: data.timestamp ? new Date(data.timestamp) : new Date(),
+            timestamp: data.timestamp ? parseEt(data.timestamp) : new Date(),
             read: false,
           }
           addAlert(alert)
@@ -940,9 +987,34 @@ export function useSignalR() {
 
     connect()
 
+    // Woke up, came back online, or came back into view: a dead socket
+    // restarts now rather than at the next backoff step. A live one asks the
+    // other open copies for their timeline (at most once a minute), so a copy
+    // that missed a delete or Clear All while it was in the background, or
+    // during a blip too short to drop the socket, lines up again.
+    const onWake = (why: string) => {
+      const conn = connectionRef.current
+      if (!conn) return
+      if (conn.state === HubConnectionState.Disconnected) { restartNow(why); return }
+      if (conn.state === HubConnectionState.Connected && Date.now() - lastFocusHello > FOCUS_HELLO_MS) {
+        lastFocusHello = Date.now()
+        timelineSyncConnected(why)
+      }
+    }
+    const onOnline = () => onWake('online')
+    const onVisible = () => { if (document.visibilityState === 'visible') onWake('visible') }
+    const onFocus = () => onWake('focus')
+    window.addEventListener('online', onOnline)
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onFocus)
+
     // Cleanup
     return () => {
       cancelled = true
+      window.removeEventListener('online', onOnline)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onFocus)
+      if (restartTimer) clearTimeout(restartTimer)
       // Drop the backfill closure — it captures this connection's config, and a
       // reconnect on a rebuilt connection must not fire the old one.
       tvBackfillRef.current = null
