@@ -13,7 +13,11 @@ export function alertTypeColorHex(type: string | undefined | null): string {
     case 'catalyst':       return '#00e676' // bright green (Justin, 9/23: the orange was
                                                 //   "the most annoying change since the last update")
     case 'filing':         return '#60a5fa' // light blue
-    case 'news':           return '#2563eb' // darker blue (press releases — Justin: purple was hard to read)
+    case 'news':           return '#93c5fd' // pale blue (press releases). Was #2563eb; Justin 12/1:
+                                                //   "Headlines my eyes can't see", asked for a lighter
+                                                //   blue that pops. A step lighter than filings so the
+                                                //   two still read apart (he's colourblind; lightness
+                                                //   is what separates them, not hue).
     case 'tweet':          return '#38bdf8' // sky
     case 'tradingview':    return '#34d399' // emerald
     case 'scanner':        return '#22c55e' // green — cyan read as SEC-filing blue to Justin
@@ -24,10 +28,15 @@ export function alertTypeColorHex(type: string | undefined | null): string {
   }
 }
 
+const OLD_NEWS_BLUE = '#2563eb'
+
 // The color to render an alert's symbol AND message in — the alert's own color
 // when set (live alerts), otherwise the type color (DB/ribbon alerts have no
 // per-alert color). Using the SAME value for symbol + message makes them match.
 export function alertDisplayColor(alert: { color?: string | null; type?: string | null }): string {
   const c = (alert.color || '').trim()
+  // A press release stamped before 12/1 (still in an open copy, or handed over
+  // in another copy's timeline snapshot) carries the old dark blue.
+  if (c.toLowerCase() === OLD_NEWS_BLUE) return alertTypeColorHex(alert.type)
   return c ? c : alertTypeColorHex(alert.type)
 }
