@@ -9,7 +9,6 @@ import { SettingsPage } from '@/components/SettingsPage'
 import { AdminPage } from '@/components/AdminPage'
 import { ConnectionStatus } from '@/components/ConnectionStatus'
 import { ChartPanel } from '@/components/ChartPanel'
-import { AlertMascot } from '@/components/AlertMascot'
 import { LinkViewer } from '@/components/ReportPopup'
 import { ThemesReport } from '@/components/ThemesReport'
 import { LibraryPage } from '@/components/LibraryPage'
@@ -120,9 +119,6 @@ export default function Home() {
       <LinkViewer />
 
       {themesOpen && <ThemesReport onClose={() => setThemesOpen(false)} />}
-
-      {/* Floating Alert Mascot */}
-      <AlertMascot />
 
       {/* Floating Chart Button (FAB). Not on the Library tab: nothing there has a
           symbol to chart, and with the timeline gone it sat on the Saved ★s. */}

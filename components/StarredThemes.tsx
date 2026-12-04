@@ -51,12 +51,13 @@ export function StarredThemes() {
   if (!any) return <>{popup}</>
 
   return (
-    <div className="flex flex-wrap items-center gap-1 mt-1.5">
-      <span className="text-[10px] uppercase tracking-wide mr-0.5" style={{ color: 'var(--text-muted)' }}>Themes</span>
+    // The top row of the Flagged list is just these pills now (no title, no
+    // "Themes" label) with the Add box on the right — Justin 12/3.
+    <div className="flex flex-wrap items-center gap-1.5">
       {starred.map(name => {
         const b = board.get(name.toLowerCase())
         return (
-          <ThemePill key={name} theme={b?.theme ?? name} today={b?.today} count={b?.count}
+          <ThemePill key={name} size="lg" theme={b?.theme ?? name} today={b?.today} count={b?.count}
             onClick={() => setOpen(name)}
             // A theme renamed or emptied in the Theme Tracker drops off the
             // board. It stays here regardless — the popup is the only place to
