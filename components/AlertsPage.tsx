@@ -339,28 +339,28 @@ export function AlertsPage({ isPopout = false }: AlertsPageProps) {
           this one was a second path to the same thing at the top of the screen.
           Pop Out moved into the Flagged Symbols row below. */}
 
-      {/* Flagged Symbols Header */}
-      <div className="px-3 py-2 flex-shrink-0 rounded-t-lg" style={{ background: 'var(--bg-glass-light)', borderBottom: '1px solid var(--border-glass)' }}>
+      {/* Flagged Symbols Header — one row: starred themes on the left, Add
+          Symbol / + Flag / Pop Out on the right.
+          Justin (12/3): remove the "24 flagged" row and the "Flagged Symbols"
+          text and slide everything up; "This top row will then just have the
+          starred Themes and then on the right hand side a place to add symbols
+          to the flagged list." */}
+      <div className="px-3 py-1.5 flex-shrink-0 rounded-t-lg" style={{ background: 'var(--bg-glass-light)', borderBottom: '1px solid var(--border-glass)' }}>
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Flagged Symbols</h3>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {flaggedList.length} flagged
-              {/* This notice was declared, set and auto-cleared but never
-                  rendered, so adding a flagged symbol to a watchlist from a
-                  price box was completely silent. */}
-              {flaggedAddedNotice && (
-                <span className="ml-3" style={{ color: 'var(--accent-primary)' }}>
-                  Added {flaggedAddedNotice.symbol} to {flaggedAddedNotice.watchlist}
-                </span>
-              )}
-            </p>
+          <div className="min-w-0 flex-1">
             {/* Starred themes. Renders nothing until one is starred. */}
             <StarredThemes />
           </div>
-          {/* Add Symbol, and the Pop Out button relocated from the row above,
-              grouped so justify-between keeps them together on the right. */}
-          <div className="flex items-center gap-2">
+          {/* This notice was declared, set and auto-cleared but never rendered,
+              so adding a flagged symbol to a watchlist from a price box was
+              completely silent. It sits beside the Add box now that the count
+              line it lived in is gone. */}
+          {flaggedAddedNotice && (
+            <span className="text-xs whitespace-nowrap" style={{ color: 'var(--accent-primary)' }}>
+              Added {flaggedAddedNotice.symbol} to {flaggedAddedNotice.watchlist}
+            </span>
+          )}
+          <div className="flex items-center gap-2 flex-shrink-0">
           {/* Add Symbol — directly flag without leaving the Alerts page */}
           <form
             onSubmit={(e) => {

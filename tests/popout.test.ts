@@ -10,7 +10,7 @@ describe('pop-out windows', () => {
 
   it('are the /pop/* routes only', () => {
     at('/pop/alertbar'); expect(isPopoutWindow()).toBe(true)
-    at('/pop/mascot'); expect(isPopoutWindow()).toBe(true)
+    at('/pop/watchlist'); expect(isPopoutWindow()).toBe(true)
     at('/'); expect(isPopoutWindow()).toBe(false)
     at('/popular'); expect(isPopoutWindow()).toBe(false)
     delete g.window; expect(isPopoutWindow()).toBe(false)

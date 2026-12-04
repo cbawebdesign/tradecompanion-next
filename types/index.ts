@@ -111,10 +111,6 @@ export interface ScannerAlert {
 // Theme type
 export type AppTheme = 'dark' | 'blue' | 'wallst' | 'crimson' | 'nebula'
 
-// Mascot types
-export type MascotSize = 'sm' | 'md' | 'lg'
-export type MascotCharacter = 'classic' | 'bullish' | 'shouting'
-
 // Config types
 export interface AppConfig {
   tradingViewId: string
@@ -131,9 +127,6 @@ export interface AppConfig {
   theme: AppTheme
   grokApiKey: string
   userKey: string
-  mascotEnabled: boolean
-  mascotSize: MascotSize
-  mascotCharacter: MascotCharacter
   newsApiKey: string
   excludeFilings: string  // pipe-separated form types to exclude (e.g. "SC 13G|4|D")
   excludePrPatterns: string  // pipe-separated regex alternation for ambulance-chaser / class-action PR blacklist (empty = use default)

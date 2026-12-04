@@ -7,8 +7,7 @@ import { forceCosmosSyncNow } from '@/hooks/useCosmosSync'
 import { remoteSymbolBlocklistCount, remoteSymbolBlocklistLabel } from '@/lib/symbolBlocklist'
 import { copyToClipboard } from '@/lib/clipboard'
 import { getSession, clearSession } from '@/components/LoginGate'
-import type { AppTheme, MascotSize, MascotCharacter, AlertType } from '@/types'
-import { MASCOT_CHARACTERS } from './AlertMascot'
+import type { AppTheme, AlertType } from '@/types'
 import { defaultFlaggedAlertSubscriptions } from '@/lib/alertFilter'
 import { applyServerStateToStore } from '@/lib/applyServerState'
 
@@ -20,7 +19,7 @@ const THEMES: { value: AppTheme; label: string; description: string }[] = [
   { value: 'nebula', label: 'Nebula', description: 'Deep purple and blue cosmic vibes' },
 ]
 
-const APP_VERSION = '2.8.86'
+const APP_VERSION = '2.8.87'
 
 export function SettingsPage() {
   const { config, updateConfig, connectionState, watchlists, setWatchlists, flaggedSymbols, alertSubscriptions, reorderWatchlists } = useStore()
@@ -794,80 +793,6 @@ export function SettingsPage() {
               <p style={{ fontSize: '.65rem', color: 'var(--text-muted)', marginTop: '.5rem', fontStyle: 'italic' }}>
                 If the companion server isn&apos;t running, clicks fall back to clipboard copy.
               </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Mascot Settings */}
-        <section className="glass-panel rounded-lg p-4">
-          <h3 className="text-lg font-semibold mb-4" style={{ color: 'var(--text-secondary)' }}>Alert Mascot</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Show Mascot</label>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Floating mascot reacts to alerts</p>
-              </div>
-              <button
-                onClick={() => updateConfig({ mascotEnabled: !config.mascotEnabled })}
-                className={`w-12 h-6 rounded-full transition-colors ${
-                  config.mascotEnabled ? 'bg-blue-600' : 'bg-gray-600'
-                }`}
-              >
-                <span
-                  className={`block w-5 h-5 rounded-full bg-white transform transition-transform ${
-                    config.mascotEnabled ? 'translate-x-6' : 'translate-x-0.5'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-sm mb-2" style={{ color: 'var(--text-muted)' }}>Character</label>
-              <div className="flex gap-3">
-                {(Object.entries(MASCOT_CHARACTERS) as [MascotCharacter, typeof MASCOT_CHARACTERS[keyof typeof MASCOT_CHARACTERS]][]).map(([key, char]) => (
-                  <button
-                    key={key}
-                    onClick={() => updateConfig({ mascotCharacter: key })}
-                    className={`flex flex-col items-center gap-1.5 p-2 rounded-lg transition-all ${
-                      config.mascotCharacter === key
-                        ? 'ring-2 ring-blue-500 bg-blue-500/10'
-                        : 'hover:bg-white/5'
-                    }`}
-                    style={{ border: '1px solid var(--border-glass)' }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={char.idle}
-                      alt={char.label}
-                      width={48}
-                      height={48}
-                      className="w-12 h-12 object-contain"
-                      style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' }}
-                    />
-                    <span className="text-xs" style={{ color: 'var(--text-primary)' }}>{char.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm mb-2" style={{ color: 'var(--text-muted)' }}>Size</label>
-              <div className="flex gap-2">
-                {([['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']] as [MascotSize, string][]).map(([value, label]) => (
-                  <button
-                    key={value}
-                    onClick={() => updateConfig({ mascotSize: value })}
-                    className={`flex-1 px-3 py-2 rounded-lg text-sm transition-all ${
-                      config.mascotSize === value
-                        ? 'ring-2 ring-blue-500 bg-blue-500/10'
-                        : 'hover:bg-white/5'
-                    }`}
-                    style={{ border: '1px solid var(--border-glass)', color: 'var(--text-primary)' }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
             </div>
           </div>
         </section>

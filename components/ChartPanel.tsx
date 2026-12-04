@@ -1,81 +1,75 @@
 "use client"
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '@/store/useStore'
+import { centeredChart, clampChart, CHART_MIN, type Box } from '@/lib/chartPanelGeometry'
+
+const viewport = () => ({ vw: window.innerWidth, vh: window.innerHeight })
 
 export function ChartPanel() {
   const { chartMode, toggleChartMode, selectedSymbol, quotes } = useStore()
   const containerRef = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState({ x: 100, y: 100 })
-  const [size, setSize] = useState({ width: 800, height: 500 })
-  const [isDragging, setIsDragging] = useState(false)
-  const [isResizing, setIsResizing] = useState(false)
-  const dragOffset = useRef({ x: 0, y: 0 })
+  const [box, setBox] = useState<Box>({ x: 100, y: 100, width: 800, height: 500 })
+  const drag = useRef<{ kind: 'move' | 'resize'; startX: number; startY: number; start: Box } | null>(null)
 
   const quote = selectedSymbol ? quotes[selectedSymbol] : null
 
-  // Handle dragging
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('.chart-resize-handle')) return
-    setIsDragging(true)
-    dragOffset.current = {
-      x: e.clientX - position.x,
-      y: e.clientY - position.y
-    }
-  }
+  // Every open starts centered in the window and sized to fit it. It used to
+  // remember the last spot, which could be off screen (see chartPanelGeometry).
+  // Layout effect so the first painted frame is already in the right place.
+  useLayoutEffect(() => {
+    if (!chartMode) return
+    const { vw, vh } = viewport()
+    setBox(centeredChart(vw, vh))
+  }, [chartMode])
 
+  // The window shrinking (laptop un-maximized, iPad rotated) pulls it back in.
   useEffect(() => {
-    if (!isDragging) return
+    if (!chartMode) return
+    const onResize = () => { const { vw, vh } = viewport(); setBox(b => clampChart(b, vw, vh)) }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [chartMode])
 
-    const handleMouseMove = (e: MouseEvent) => {
-      setPosition({
-        x: Math.max(0, e.clientX - dragOffset.current.x),
-        y: Math.max(0, e.clientY - dragOffset.current.y)
-      })
-    }
+  // Escape closes it too, for when the X is hard to reach.
+  useEffect(() => {
+    if (!chartMode) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') toggleChartMode() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [chartMode, toggleChartMode])
 
-    const handleMouseUp = () => setIsDragging(false)
-
-    document.addEventListener('mousemove', handleMouseMove)
-    document.addEventListener('mouseup', handleMouseUp)
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [isDragging])
-
-  // Handle resizing
-  const handleResizeMouseDown = (e: React.MouseEvent) => {
+  // Drag (header) and resize (corner). Pointer events, so a finger on an iPad
+  // works as well as a mouse; the old mouse-only handlers did nothing on touch.
+  const startDrag = (kind: 'move' | 'resize') => (e: React.PointerEvent) => {
+    if (kind === 'move' && (e.target as HTMLElement).closest('button')) return
+    e.preventDefault()
     e.stopPropagation()
-    setIsResizing(true)
-    dragOffset.current = {
-      x: e.clientX,
-      y: e.clientY
+    drag.current = { kind, startX: e.clientX, startY: e.clientY, start: box }
+    const onMove = (ev: PointerEvent) => {
+      const d = drag.current
+      if (!d) return
+      const dx = ev.clientX - d.startX
+      const dy = ev.clientY - d.startY
+      const { vw, vh } = viewport()
+      setBox(clampChart(d.kind === 'move'
+        ? { ...d.start, x: d.start.x + dx, y: d.start.y + dy }
+        : {
+            ...d.start,
+            width: Math.min(Math.max(CHART_MIN.width, d.start.width + dx), vw - d.start.x),
+            height: Math.min(Math.max(CHART_MIN.height, d.start.height + dy), vh - d.start.y),
+          }, vw, vh))
     }
+    const onUp = () => {
+      drag.current = null
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onUp)
+    }
+    document.addEventListener('pointermove', onMove)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onUp)
   }
-
-  useEffect(() => {
-    if (!isResizing) return
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const deltaX = e.clientX - dragOffset.current.x
-      const deltaY = e.clientY - dragOffset.current.y
-      dragOffset.current = { x: e.clientX, y: e.clientY }
-      setSize(prev => ({
-        width: Math.max(400, prev.width + deltaX),
-        height: Math.max(300, prev.height + deltaY)
-      }))
-    }
-
-    const handleMouseUp = () => setIsResizing(false)
-
-    document.addEventListener('mousemove', handleMouseMove)
-    document.addEventListener('mouseup', handleMouseUp)
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [isResizing])
 
   // Load TradingView widget
   useEffect(() => {
@@ -143,10 +137,10 @@ export function ChartPanel() {
       ref={containerRef}
       className="fixed z-50 glass-panel rounded-lg overflow-hidden shadow-2xl"
       style={{
-        left: position.x,
-        top: position.y,
-        width: size.width,
-        height: size.height,
+        left: box.x,
+        top: box.y,
+        width: box.width,
+        height: box.height,
         border: '1px solid var(--border-glass)',
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
       }}
@@ -154,7 +148,8 @@ export function ChartPanel() {
       {/* Header - Draggable */}
       <div
         className="glass-header px-3 py-2 flex items-center justify-between cursor-move select-none"
-        onMouseDown={handleMouseDown}
+        style={{ touchAction: 'none' }}
+        onPointerDown={startDrag('move')}
       >
         <div className="flex items-center gap-3">
           <span className="font-bold" style={{ color: 'var(--accent-primary)' }}>
@@ -169,7 +164,7 @@ export function ChartPanel() {
         <button
           onClick={toggleChartMode}
           className="text-gray-400 hover:text-white p-1"
-          title="Close chart"
+          title="Close chart (Esc)"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -196,8 +191,9 @@ export function ChartPanel() {
       {/* Resize Handle */}
       <div
         className="chart-resize-handle absolute bottom-0 right-0 w-4 h-4 cursor-se-resize"
-        onMouseDown={handleResizeMouseDown}
+        onPointerDown={startDrag('resize')}
         style={{
+          touchAction: 'none',
           background: 'linear-gradient(135deg, transparent 50%, var(--accent-primary) 50%)',
           opacity: 0.5
         }}

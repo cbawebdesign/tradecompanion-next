@@ -147,9 +147,6 @@ interface AppState {
   // must never re-run — empty alertSubscriptions is a valid user choice.
   hasMigratedSubs: boolean
 
-  // Mascot
-  mascotPosition: { x: number; y: number }
-  setMascotPosition: (pos: { x: number; y: number }) => void
 }
 
 const defaultAlertSounds: Record<string, { enabled: boolean; frequency: number; duration: number }> = {
@@ -180,9 +177,6 @@ export const defaultConfig: AppConfig = {
   theme: 'blue',
   grokApiKey: '',
   userKey: '',
-  mascotEnabled: true,
-  mascotSize: 'md',
-  mascotCharacter: 'classic',
   newsApiKey: '',
   excludeFilings: '',
   excludePrPatterns: '',
@@ -751,10 +745,6 @@ export const useStore = create<AppState>()(
           s.id === id ? { ...s, audioEnabled: !s.audioEnabled } : s
         )
       })),
-
-      // Mascot
-      mascotPosition: { x: 20, y: -200 }, // bottom-left, offset from bottom
-      setMascotPosition: (mascotPosition) => set({ mascotPosition }),
     }),
     {
       name: 'trade-companion-storage',
@@ -802,7 +792,6 @@ export const useStore = create<AppState>()(
         // clearedSince intentionally NOT persisted — Justin: "they are gone
         // until a reboot." On reload the gate resets so today's full history
         // is available again via backfill.
-        mascotPosition: state.mascotPosition,
         // quotes intentionally NOT persisted — ephemeral real-time data
       // persisting quotes caused localStorage writes every 250ms, blocking main thread
       }),

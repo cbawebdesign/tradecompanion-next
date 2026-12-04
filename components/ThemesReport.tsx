@@ -8,16 +8,22 @@ import { ChartToast, ThemeSymbolCell, useSendToChart } from './ThemeSymbolCell'
 import { forceCosmosSyncNow } from '@/hooks/useCosmosSync'
 import {
   COLUMN_SCALE, PERF_COLUMNS, SESSION_LABEL, fetchThemeDetail, fetchThemeReport, fmtPct, pctCellStyle,
-  pctChangeClass, sortMembersBy, sortThemeRows, isThemeStarred, toggleThemeStar,
+  sortMembersBy, sortThemeRows, splitByCap, isThemeStarred, toggleThemeStar,
   type ThemeMember, type ThemeReport, type ThemeSortKey,
 } from '@/lib/themePerformance'
 
 /**
  * The Themes report — Justin's "Themes Report — Build Criteria" (11/17) and his
  * Theme Performance sample. Every theme with a stock in the TC Large Caps view:
- * Today / 1W / 1M / 3M / 6M / YTD, Cap-weighted, heat-mapped, Top Mover. Click
- * a theme to open its stocks; the stock rows are the pill popup's ([+] [flag]
- * TICKER, company in grey) so the two feel like one app.
+ * Today / 1W / 1M / 3M / 6M / YTD, Cap-weighted, heat-mapped. Click a theme to
+ * open its stocks; the stock rows are the pill popup's ([+] [flag] TICKER,
+ * company in grey) so the two feel like one app.
+ *
+ * Justin (12/3), Theme Tracker Update: an open theme ends with "Small Caps",
+ * collapsed by default, "pretty similar with the same functionality as directly
+ * clicking on a theme in the data ribbon"; and the Top Mover column is gone
+ * ("I don't really use it at all and can easily see the top mover by expanding
+ * the list").
  *
  * Built on each press (fresh prices); a theme's stocks are fetched the first
  * time it is opened, not all ~3,000 up front.
@@ -50,6 +56,8 @@ export function ThemesReport({ onClose }: { onClose: () => void }) {
   const [sortDesc, setSortDesc] = useState(true)
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [members, setMembers] = useState<Map<string, MemberState>>(new Map())
+  // Themes whose Small Caps section is open. Closed by default, as in the popup.
+  const [smallOpen, setSmallOpen] = useState<Set<string>>(new Set())
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; symbol: string } | null>(null)
 
   // A theme's stocks are fetched the first time it is opened. One controller for
@@ -59,9 +67,9 @@ export function ThemesReport({ onClose }: { onClose: () => void }) {
   const loadMembers = useCallback((theme: string) => {
     setMembers(m => new Map(m).set(theme, 'loading'))
     fetchThemeDetail(hubUrl, theme, membersCtrl.current.signal)
-      .then(({ theme: t }) => setMembers(m => new Map(m).set(theme,
-        // The report is the TC Large Caps view only; small caps stay in the pill popup.
-        (t?.members ?? []).filter(x => x.cap !== 'small'))))
+      // Every stock, small caps included; they are split at render. The theme's
+      // numbers are still the TC Large Caps view (server side).
+      .then(({ theme: t }) => setMembers(m => new Map(m).set(theme, t?.members ?? [])))
       .catch(err => { if (err?.name !== 'AbortError') setMembers(m => new Map(m).set(theme, 'error')) })
   }, [hubUrl])
 
@@ -126,7 +134,33 @@ export function ThemesReport({ onClose }: { onClose: () => void }) {
     </th>
   )
 
-  const colSpan = 2 + PERF_COLUMNS.length
+  const colSpan = 1 + PERF_COLUMNS.length
+
+  const toggleSmall = (theme: string) => setSmallOpen(prev => {
+    const n = new Set(prev)
+    if (n.has(theme)) n.delete(theme)
+    else n.add(theme)
+    return n
+  })
+
+  const memberRow = (m: ThemeMember) => (
+    <tr key={m.symbol} className="border-b hover:bg-white/[0.03]"
+      style={{ borderColor: 'var(--border-glass)', background: 'rgba(255,255,255,0.015)' }}
+      onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, symbol: m.symbol }) }}>
+      <td className="pl-12 pr-2 py-1 max-w-[360px]">
+        <span className="flex items-center gap-2 min-w-0">
+          <ThemeSymbolCell symbol={m.symbol} onChart={sendToChart}
+            onAdd={(r) => setCtxMenu({ x: r.left, y: r.bottom + 4, symbol: m.symbol })} />
+          {m.company && (
+            <span className="truncate text-[11px] min-w-0" style={{ color: COMPANY_GREY }} title={m.company}>{m.company}</span>
+          )}
+        </span>
+      </td>
+      {PERF_COLUMNS.map(c => (
+        <td key={c.key} className="px-2 py-1 text-right font-mono text-xs tabular-nums" style={pctCellStyle(m[c.key], COLUMN_SCALE[c.key])}>{fmtPct(m[c.key])}</td>
+      ))}
+    </tr>
+  )
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.65)' }}
@@ -159,7 +193,6 @@ export function ThemesReport({ onClose }: { onClose: () => void }) {
                 <tr>
                   {header('theme', 'Theme', 'left')}
                   {PERF_COLUMNS.map(c => header(c.key, c.label))}
-                  {header('top', 'Top Mover', 'left')}
                 </tr>
               </thead>
               <tbody>
@@ -192,17 +225,6 @@ export function ThemesReport({ onClose }: { onClose: () => void }) {
                         {PERF_COLUMNS.map(c => (
                           <td key={c.key} className="px-2 py-1 text-right font-mono text-xs tabular-nums" style={pctCellStyle(t[c.key], COLUMN_SCALE[c.key])}>{fmtPct(t[c.key])}</td>
                         ))}
-                        <td className="px-2 py-1 whitespace-nowrap text-xs font-mono">
-                          {t.topSymbol ? (
-                            <>
-                              <span role="button" tabIndex={0} className="font-bold cursor-pointer hover:underline" style={{ color: '#f0a500' }}
-                                title={`Send ${t.topSymbol} to chart`}
-                                onClick={(e) => { e.stopPropagation(); sendToChart(t.topSymbol!) }}
-                                onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); sendToChart(t.topSymbol!) } }}>{t.topSymbol}</span>
-                              {' '}<span className={pctChangeClass(t.topToday)}>{fmtPct(t.topToday)}</span>
-                            </>
-                          ) : <span style={{ color: 'var(--text-muted)' }}>—</span>}
-                        </td>
                       </tr>
                       {isOpen && (ms === 'loading' || ms === undefined) && (
                         <tr><td colSpan={colSpan} className="pl-8 py-1.5 text-xs italic" style={{ color: 'var(--text-muted)' }}>Loading stocks…</td></tr>
@@ -210,25 +232,25 @@ export function ThemesReport({ onClose }: { onClose: () => void }) {
                       {isOpen && ms === 'error' && (
                         <tr><td colSpan={colSpan} className="pl-8 py-1.5 text-xs" style={{ color: 'var(--text-muted)' }}>Could not load this theme&apos;s stocks.</td></tr>
                       )}
-                      {isOpen && Array.isArray(ms) && sortMembersBy(ms, sortKey, sortDesc).map(m => (
-                        <tr key={m.symbol} className="border-b hover:bg-white/[0.03]"
-                          style={{ borderColor: 'var(--border-glass)', background: 'rgba(255,255,255,0.015)' }}
-                          onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, symbol: m.symbol }) }}>
-                          <td className="pl-12 pr-2 py-1 max-w-[360px]">
-                            <span className="flex items-center gap-2 min-w-0">
-                              <ThemeSymbolCell symbol={m.symbol} onChart={sendToChart}
-                                onAdd={(r) => setCtxMenu({ x: r.left, y: r.bottom + 4, symbol: m.symbol })} />
-                              {m.company && (
-                                <span className="truncate text-[11px] min-w-0" style={{ color: COMPANY_GREY }} title={m.company}>{m.company}</span>
-                              )}
-                            </span>
-                          </td>
-                          {PERF_COLUMNS.map(c => (
-                            <td key={c.key} className="px-2 py-1 text-right font-mono text-xs tabular-nums" style={pctCellStyle(m[c.key], COLUMN_SCALE[c.key])}>{fmtPct(m[c.key])}</td>
-                          ))}
-                          <td />
-                        </tr>
-                      ))}
+                      {isOpen && Array.isArray(ms) && (() => {
+                        const { large, small } = splitByCap(ms)
+                        const smallIsOpen = smallOpen.has(t.theme)
+                        return (
+                          <>
+                            {sortMembersBy(large, sortKey, sortDesc).map(memberRow)}
+                            {small.length > 0 && (
+                              <tr className="border-b cursor-pointer select-none hover:bg-white/[0.03]"
+                                style={{ borderColor: 'var(--border-glass)', background: 'rgba(255,255,255,0.015)' }}
+                                onClick={() => toggleSmall(t.theme)} aria-expanded={smallIsOpen}>
+                                <td colSpan={colSpan} className="pl-12 pt-2 pb-1 text-[11px] uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>
+                                  {smallIsOpen ? '▾' : '▸'} Small caps · {small.length}
+                                </td>
+                              </tr>
+                            )}
+                            {smallIsOpen && sortMembersBy(small, sortKey, sortDesc).map(memberRow)}
+                          </>
+                        )
+                      })()}
                     </Fragment>
                   )
                 })}
@@ -238,7 +260,7 @@ export function ThemesReport({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="px-4 py-1.5 text-[11px] border-t flex-shrink-0" style={{ borderColor: 'var(--border-glass)', color: 'var(--text-muted)' }}>
-          {rows.length > 0 && `${rows.length} themes · `}TC Large Caps. Each theme is weighted by Cap (Float × Price), no stock above 25%; ETF is equal weight. Stocks with a base price under $0.50 are left out of that column. Click a theme for its stocks, a ticker to send it to your chart.
+          {rows.length > 0 && `${rows.length} themes · `}TC Large Caps; each open theme lists its small caps last. Each theme is weighted by Cap (Float × Price), no stock above 25%; ETF is equal weight. Stocks with a base price under $0.50 are left out of that column. Click a theme for its stocks, a ticker to send it to your chart.
         </div>
       </div>
 
