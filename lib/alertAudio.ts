@@ -2,6 +2,9 @@
 // Replaces the scattered playAlertSound() calls with a single entry point
 
 import { isPopoutWindow } from '@/lib/popout'
+import { shouldPlayAlertAudio } from '@/lib/alertFilter'
+import { useStore } from '@/store/useStore'
+import type { Alert } from '@/types'
 
 let audioCtx: AudioContext | null = null
 
@@ -107,4 +110,23 @@ export function handleAlertAudio(
   if (config.ttsEnabled) {
     speakAlert(message)
   }
+}
+
+/**
+ * The one entry point for an alert's sound. Call it only when addAlert returned
+ * true — i.e. the alert actually landed on the timeline:
+ *
+ *   if (addAlert(alert)) announceAlert(alert)
+ *
+ * Before this, every ingest path beeped right after addAlert whether or not the
+ * store kept the alert, so unsubscribed types, duplicates (the same PR arriving
+ * over two feeds) and alerts from before a "Clear All" all made noise, and the
+ * per-subscription audio switches were never read.
+ *
+ * `spoken` overrides what text-to-speech reads (defaults to the alert message).
+ */
+export function announceAlert(alert: Alert, spoken?: string) {
+  const s = useStore.getState()
+  if (!shouldPlayAlertAudio(alert, s.flaggedSymbols, s.watchlists, s.alertSubscriptions, s.config.flaggedAlertSubscriptions)) return
+  handleAlertAudio(alert.type, spoken ?? alert.message, s.config)
 }

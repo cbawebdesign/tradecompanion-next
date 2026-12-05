@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { HubConnectionBuilder, HubConnectionState, HttpTransportType } from '@microsoft/signalr'
 import type { HubConnection } from '@microsoft/signalr'
 import { useStore } from '@/store/useStore'
+import { announceAlert } from '@/lib/alertAudio'
 import { proxyUrl } from '@/lib/proxyUrl'
 import { buildExcludePrRegex, isBlacklistedPr } from '@/lib/excludePrPatterns'
 import type { Alert } from '@/types'
@@ -103,25 +104,7 @@ export function useNewsHub() {
           read: false,
           url,
         }
-        addAlert(alert)
-
-        // Play audio if enabled
-        const audioEnabled = useStore.getState().config.audioEnabled
-        if (audioEnabled) {
-          try {
-            const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-            const osc = ctx.createOscillator()
-            const gain = ctx.createGain()
-            osc.connect(gain)
-            gain.connect(ctx.destination)
-            osc.frequency.value = 800
-            osc.type = 'sine'
-            gain.gain.setValueAtTime(0.3, ctx.currentTime)
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5)
-            osc.start(ctx.currentTime)
-            osc.stop(ctx.currentTime + 0.5)
-          } catch { /* audio not available */ }
-        }
+        if (addAlert(alert)) announceAlert(alert)
       })
 
       connection.onclose((err) => {
