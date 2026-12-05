@@ -5,7 +5,8 @@
 
 import { useEffect } from 'react'
 import { useStore } from '@/store/useStore'
-import { handleAlertAudio } from '@/lib/alertAudio'
+import { announceAlert } from '@/lib/alertAudio'
+import type { Alert } from '@/types'
 
 export const CLEAR_AFTER_MS = 5000
 
@@ -50,7 +51,7 @@ export function scheduleAlertClear(symbol: string, field: AlertField, value: num
 
 /** One pass over every armed alert against the current quotes. */
 export function evaluatePriceAlerts(state: ReturnType<typeof useStore.getState>) {
-  const { watchlists, triggeredPriceAlerts, addAlert, addTriggeredPriceAlert, config } = state
+  const { watchlists, triggeredPriceAlerts, addAlert, addTriggeredPriceAlert } = state
 
   // Watchlist entries, plus alerts held for symbols that are on no
   // watchlist at all (flagged-only). Before standaloneAlerts existed the
@@ -83,7 +84,7 @@ export function evaluatePriceAlerts(state: ReturnType<typeof useStore.getState>)
         const alertKey = `upper-${item.symbol}-${item.upperAlert}`
         if (!triggeredPriceAlerts.has(alertKey)) {
           console.log(`PRICE ALERT: ${item.symbol} hit upper $${item.upperAlert} (now $${currentLast})`)
-          addAlert({
+          const alert: Alert = {
             id: crypto.randomUUID(),
             dedupKey: `${alertKey}-${Date.now()}`,
             source: 'usePriceAlerts',
@@ -93,9 +94,10 @@ export function evaluatePriceAlerts(state: ReturnType<typeof useStore.getState>)
             color: '#4caf50',
             timestamp: new Date(),
             read: false,
-          })
+          }
+          const shown = addAlert(alert)
           addTriggeredPriceAlert(alertKey)
-          handleAlertAudio('price', `${item.symbol} upper alert`, config)
+          if (shown) announceAlert(alert, `${item.symbol} upper alert`)
           scheduleAlertClear(item.symbol, 'upperAlert', item.upperAlert!, alertKey)
         }
       }
@@ -104,7 +106,7 @@ export function evaluatePriceAlerts(state: ReturnType<typeof useStore.getState>)
         const alertKey = `lower-${item.symbol}-${item.lowerAlert}`
         if (!triggeredPriceAlerts.has(alertKey)) {
           console.log(`PRICE ALERT: ${item.symbol} hit lower $${item.lowerAlert} (now $${currentLast})`)
-          addAlert({
+          const alert: Alert = {
             id: crypto.randomUUID(),
             dedupKey: `${alertKey}-${Date.now()}`,
             source: 'usePriceAlerts',
@@ -114,9 +116,10 @@ export function evaluatePriceAlerts(state: ReturnType<typeof useStore.getState>)
             color: '#f44336',
             timestamp: new Date(),
             read: false,
-          })
+          }
+          const shown = addAlert(alert)
           addTriggeredPriceAlert(alertKey)
-          handleAlertAudio('price', `${item.symbol} lower alert`, config)
+          if (shown) announceAlert(alert, `${item.symbol} lower alert`)
           scheduleAlertClear(item.symbol, 'lowerAlert', item.lowerAlert!, alertKey)
         }
       }

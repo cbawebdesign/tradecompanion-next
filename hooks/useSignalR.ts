@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr'
 import { useStore } from '@/store/useStore'
 import { proxyUrl } from '@/lib/proxyUrl'
-import { handleAlertAudio } from '@/lib/alertAudio'
+import { announceAlert } from '@/lib/alertAudio'
 import { isFilteredPrMatch } from '@/lib/filteredPr'
 import { buildExcludePrRegex, isBlacklistedPr } from '@/lib/excludePrPatterns'
 import { catalystConfirmer, buildConfirmedAlert } from '@/lib/catalystConfirmer'
@@ -479,8 +479,7 @@ export function useSignalR() {
             read: false,
             url,
           }
-          addAlert(alert)
-          handleAlertAudio(alertType, alert.message, configRef.current)
+          if (addAlert(alert)) announceAlert(alert)
         })
 
         // Specific event handlers (alternative to BroadcastAlertTrigger)
@@ -538,8 +537,7 @@ export function useSignalR() {
             read: false,
             url,
           }
-          addAlert(alert)
-          handleAlertAudio('filing', alert.message, configRef.current)
+          if (addAlert(alert)) announceAlert(alert)
         })
 
         connection.on('newTradeExchange', (data: any) => {
@@ -586,8 +584,7 @@ export function useSignalR() {
             timestamp: data.save_time_utc ? parseEt(data.save_time_utc) : new Date(),
             read: false,
           }
-          addAlert(alert)
-          handleAlertAudio('trade_exchange', alert.message, configRef.current)
+          if (addAlert(alert)) announceAlert(alert)
         })
 
         connection.on('newCatalystScanner', (data: any) => {
@@ -643,8 +640,12 @@ export function useSignalR() {
             read: false,
             url,
           }
-          addAlert(alert)
-          handleAlertAudio('news', alert.message, configRef.current)
+          const shown = addAlert(alert)
+          // One sound per press release. A keyword match changes what's read
+          // out ("[+] headline"), not how many times it sounds: the filtered
+          // copy below collapses into this alert as a duplicate, so before it
+          // only ever produced a second beep.
+          let spoken = alert.message
 
           // FilteredPR: check keyword match and fire additional alert if matched
           const cfg = configRef.current
@@ -664,10 +665,11 @@ export function useSignalR() {
                 url,
               }
               addAlert(filteredAlert)
-              handleAlertAudio('news', filteredAlert.message, configRef.current)
+              spoken = filteredAlert.message
               console.log(`FilteredPR: KEYWORD MATCH for ${symbol} (pos=${isPositive}, neg=${isNegative})`)
             }
           }
+          if (shown) announceAlert(alert, spoken)
         })
 
         // 40%+ intraday gainer scanner: one line per symbol per day. Filtered against
@@ -708,8 +710,7 @@ export function useSignalR() {
             read: false,
             url: data.url || undefined,
           }
-          addAlert(alert)
-          handleAlertAudio('rss', alert.message, configRef.current)
+          if (addAlert(alert)) announceAlert(alert)
         })
 
         connection.on('gainScanner', (data: any) => {
@@ -735,8 +736,7 @@ export function useSignalR() {
             timestamp: data.timestamp ? parseEt(data.timestamp) : new Date(),
             read: false,
           }
-          addAlert(alert)
-          handleAlertAudio('scanner', alert.message, configRef.current)
+          if (addAlert(alert)) announceAlert(alert)
         })
 
         // Another open copy of this login saved its watchlists / flags / price
@@ -769,8 +769,7 @@ export function useSignalR() {
           if (alertId) tvAlertIdsRef.current.add(alertId)
 
           const alert = buildTvAlert(data)
-          addAlert(alert)
-          handleAlertAudio('tradingview', alert.message, configRef.current)
+          if (addAlert(alert)) announceAlert(alert)
         })
 
         // Scanner alerts - 4%+ movers (only goes to Scanner page, not AlertBar)
@@ -808,8 +807,7 @@ export function useSignalR() {
           },
           onConfirmed: (cat, bar) => {
             const alert = buildConfirmedAlert(cat, bar)
-            addAlert(alert)
-            handleAlertAudio('catalyst', alert.message, configRef.current)
+            if (addAlert(alert)) announceAlert(alert)
 
             // Mirror the CONFIRMED catalyst into Justin's "Catalyst PR's" Airtable
             // base so his automations can trigger off it. Reported from here, not

@@ -19,7 +19,7 @@ import type { StateStorage } from 'zustand/middleware'
  * components read to decide whether a box flashes.
  */
 
-vi.mock('@/lib/alertAudio', () => ({ handleAlertAudio: () => {} }))
+vi.mock('@/lib/alertAudio', () => ({ handleAlertAudio: () => {}, announceAlert: () => {} }))
 
 const SYM = 'SPCX'
 

@@ -80,3 +80,47 @@ export function shouldShowAlert(
 
   return false
 }
+
+/**
+ * Whether an alert that made it onto the timeline should make a sound, per the
+ * subscription audio switches (Settings → flagged-list subscriptions, and the
+ * per-watchlist subscription toggles in Alert Config). The global audio switch
+ * and the per-type tone switches are applied later, in handleAlertAudio.
+ *
+ *   - Unfiltered types (TradingView, catalyst, rss, price, scanner…) and alerts
+ *     with no symbol aren't covered by a subscription, so they always may.
+ *   - Otherwise the alert sounds if ANY route that let it through has audio on:
+ *     the symbol is flagged and the flagged-list audio for this type is on, or
+ *     the symbol is on a watchlist subscribed to this type with audio on.
+ *
+ * "Any route" so muting one watchlist never silences a symbol you still want to
+ * hear on another list, or have flagged.
+ */
+export function shouldPlayAlertAudio(
+  alert: Alert,
+  flaggedSymbols: Set<string>,
+  watchlists: Watchlist[],
+  subscriptions: AlertSubscription[],
+  flaggedCfg: Record<string, { enabled: boolean; audioEnabled: boolean }> | undefined,
+): boolean {
+  const subKey = GATED_TYPES[alert.type]
+  if (!subKey) return true
+
+  const symbol = (alert.symbol || '').toUpperCase()
+  if (!symbol) return true
+
+  if (flaggedSymbols.has(symbol)) {
+    const flagged = (flaggedCfg ?? defaultFlaggedAlertSubscriptions())[subKey]
+    // Unset (an install that predates the setting) means the all-on default.
+    if (!flagged || flagged.audioEnabled !== false) return true
+  }
+
+  const audibleWatchlistIds = new Set(
+    subscriptions.filter(s => s.alertType === subKey && s.audioEnabled).map(s => s.watchlistId)
+  )
+  for (const wl of watchlists) {
+    if (!audibleWatchlistIds.has(wl.id)) continue
+    if (wl.symbols.some(s => s.symbol.toUpperCase() === symbol)) return true
+  }
+  return false
+}
