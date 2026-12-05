@@ -13,6 +13,7 @@ import { useQuoteBroadcaster } from '@/hooks/useQuoteBroadcast'
 import { useTradeExchangePolling } from '@/hooks/useTradeExchangePolling'
 import { useCatalystPolling } from '@/hooks/useCatalystPolling'
 import { useNewsHub } from '@/hooks/useNewsHub'
+import { useAudioRules } from '@/hooks/useAudioRules'
 import { useStockDataPreload } from '@/hooks/useStockDataPreload'
 import { useAlertAuditor } from '@/hooks/useAlertAuditor'
 import { useAirtablePolling } from '@/hooks/useAirtablePolling'
@@ -79,6 +80,8 @@ function BootstrapWindow() {
 function RealTimeConnection() {
   useSignalR()
   useNewsHub()
+  // Audio rules sit beside the alert streams they apply to.
+  useAudioRules()
   return null
 }
 

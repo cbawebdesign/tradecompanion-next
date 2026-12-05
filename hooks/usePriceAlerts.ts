@@ -97,7 +97,7 @@ export function evaluatePriceAlerts(state: ReturnType<typeof useStore.getState>)
           }
           const shown = addAlert(alert)
           addTriggeredPriceAlert(alertKey)
-          if (shown) announceAlert(alert, `${item.symbol} upper alert`)
+          if (shown) announceAlert(alert, { price: item.upperAlert! })
           scheduleAlertClear(item.symbol, 'upperAlert', item.upperAlert!, alertKey)
         }
       }
@@ -119,7 +119,7 @@ export function evaluatePriceAlerts(state: ReturnType<typeof useStore.getState>)
           }
           const shown = addAlert(alert)
           addTriggeredPriceAlert(alertKey)
-          if (shown) announceAlert(alert, `${item.symbol} lower alert`)
+          if (shown) announceAlert(alert, { price: item.lowerAlert! })
           scheduleAlertClear(item.symbol, 'lowerAlert', item.lowerAlert!, alertKey)
         }
       }

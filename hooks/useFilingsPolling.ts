@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useStore } from '@/store/useStore'
+import { announceAlert } from '@/lib/alertAudio'
 import { proxyUrl } from '@/lib/proxyUrl'
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
@@ -147,7 +148,7 @@ export function useFilingsPolling() {
  * unaffected; only the replay on startup is suppressed.
  */
         if (batch.length > 0 && !isInitialFetch) {
-          batch.forEach(a => addAlert(a))
+          batch.forEach(a => { if (addAlert(a)) announceAlert(a) })
         }
 
         // Update last filing time for next fetch (use original filings, not filtered)
