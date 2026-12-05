@@ -9,6 +9,7 @@ import { isTradeableSymbol } from '@/lib/reportSymbol'
 import { clsx } from 'clsx'
 import type { Alert } from '@/types'
 import { PopOutButton } from './PopOutButton'
+import { AudioControls } from './AudioControls'
 import { fireAhk } from '@/lib/ahk'
 import { isRealSymbol } from '@/lib/popupBridge'
 import { copyToClipboard } from '@/lib/clipboard'
@@ -346,7 +347,10 @@ export function AlertBar({ isPopout = false }: AlertBarProps) {
         )}
         style={{ height: barHeight, flexShrink: 0, color: 'var(--text-muted)' }}
       >
-        No alerts yet. Alerts will appear here in real-time.
+        <div className="flex items-start justify-between gap-2">
+          <span>No alerts yet. Alerts will appear here in real-time.</span>
+          <AudioControls />
+        </div>
       </div>
     )
   }
@@ -375,6 +379,7 @@ export function AlertBar({ isPopout = false }: AlertBarProps) {
           )}
         </span>
         <div className="flex items-center gap-2">
+          <AudioControls />
           <button
             onClick={clearAlerts}
             className="text-xs text-gray-500 hover:text-gray-300"

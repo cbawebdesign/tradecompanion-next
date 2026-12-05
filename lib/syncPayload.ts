@@ -33,6 +33,9 @@ export const WEBCONFIG_DENYLIST = new Set<string>([
   // With live sync, switching AHK off on a laptop that has no companion would
   // switch it off on the trading desktop a second later.
   'ahkEnabled', 'ahkUrl',
+  // "Pause audio" is for the trader at THIS desk right now; pausing the laptop
+  // must not silence the trading desktop.
+  'audioPausedUntil',
 ])
 
 /** [upper, lower] — compact, because this rides every save. */

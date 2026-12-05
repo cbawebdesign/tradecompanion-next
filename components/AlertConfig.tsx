@@ -20,7 +20,6 @@ export function AlertConfig() {
     alertSubscriptions,
     addAlertSubscription,
     removeAlertSubscription,
-    toggleAlertSubscriptionAudio,
     watchlists,
   } = useStore()
 
@@ -47,14 +46,13 @@ export function AlertConfig() {
             <tr>
               <th className="px-4 py-2 text-left">Alert</th>
               <th className="px-4 py-2 text-left">Watchlist</th>
-              <th className="px-4 py-2 text-center">Audio Enabled</th>
               <th className="px-4 py-2 w-12"></th>
             </tr>
           </thead>
           <tbody>
             {alertSubscriptions.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={3} className="px-4 py-8 text-center text-gray-500">
                   No alert subscriptions. Add one below.
                 </td>
               </tr>
@@ -63,20 +61,6 @@ export function AlertConfig() {
                 <tr key={sub.id} className="border-t border-gray-700">
                   <td className="px-4 py-2 font-medium">{sub.alertType}</td>
                   <td className="px-4 py-2 text-gray-400">{getWatchlistName(sub.watchlistId)}</td>
-                  <td className="px-4 py-2 text-center">
-                    <button
-                      onClick={() => toggleAlertSubscriptionAudio(sub.id)}
-                      className={`w-12 h-6 rounded-full transition-colors ${
-                        sub.audioEnabled ? 'bg-blue-600' : 'bg-gray-600'
-                      }`}
-                    >
-                      <span
-                        className={`block w-5 h-5 bg-white rounded-full transition-transform ${
-                          sub.audioEnabled ? 'translate-x-6' : 'translate-x-0.5'
-                        }`}
-                      />
-                    </button>
-                  </td>
                   <td className="px-4 py-2 text-center">
                     <button
                       onClick={() => removeAlertSubscription(sub.id)}
