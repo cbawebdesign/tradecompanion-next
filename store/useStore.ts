@@ -232,17 +232,10 @@ export const useStore = create<AppState>()(
       addAlert: (alert) => {
         let shown = false
         set((state) => {
-          // [TVDIAG] Temporary diagnostic for Justin's "timeline fills up with
-          // 100 and I stop getting new TradingView alerts". Logs the outcome of
-          // every tradingview alert so we can see if it's gated, cleared,
-          // deduped, or added-but-sorted-below-the-visible-100. Remove once the
-          // root cause is confirmed.
-          const tvDiag = alert.type === 'tradingview'
           // Signal/noise gate — unsubscribed alert types for non-flagged symbols
           // never hit the timeline. Unfiltered types (TradingView/catalyst/rss/mail)
           // always pass. See lib/alertFilter.ts.
           if (!shouldShowAlert(alert, state.flaggedSymbols, state.watchlists, state.alertSubscriptions)) {
-            if (tvDiag) console.warn('[TVDIAG] DROPPED: subscription gate', { symbol: alert.symbol, msg: alert.message })
             return state
           }
           // Ambulance-chaser / class-action PR blacklist — applied CENTRALLY here
@@ -252,7 +245,6 @@ export const useStore = create<AppState>()(
           // kept slipping through. Fails open (shows the alert) if the regex is
           // empty/invalid. Scoped to news/catalyst/filing — see shouldBlacklistAlert.
           if (shouldBlacklistAlert(alert.type, alert.message, state.config.excludePrPatterns)) {
-            if (tvDiag) console.warn('[TVDIAG] DROPPED: pr-blacklist', { symbol: alert.symbol, msg: alert.message })
             return state
           }
           // Opt-in per-symbol blocklist (admin-curated, pulled by
@@ -261,7 +253,6 @@ export const useStore = create<AppState>()(
           // how blacklisted PRs kept reaching the timeline. One check covers all ten
           // alert types. Inert unless the user has turned it on, and fails open.
           if (isSymbolBlocked(alert.symbol, state.config.hideBlockedSymbols)) {
-            if (tvDiag) console.warn('[TVDIAG] DROPPED: symbol-blocklist', { symbol: alert.symbol })
             return state
           }
           // Cleared-timeline floor — once the user clicks "Clear All Alerts",
@@ -276,7 +267,6 @@ export const useStore = create<AppState>()(
               ? alert.timestamp.getTime()
               : parseEt(alert.timestamp).getTime()
             if (isNaN(ts) || ts < state.clearedSince) {
-              if (tvDiag) console.warn('[TVDIAG] DROPPED: cleared-floor', { symbol: alert.symbol, tsValid: !isNaN(ts), ts, clearedSince: state.clearedSince })
               return state
             }
           }
@@ -288,10 +278,8 @@ export const useStore = create<AppState>()(
           // is the same. So we never short-circuit-false on dedupKey: a hit
           // returns true, a miss falls through to the normalized-message check.
           const normalizedNew = normalizeAlertMessage(alert.message)
-          let tvDupMsg = ''
-          let tvDupType = ''
           const isDuplicate = state.alerts.some(existing => {
-            if (alert.dedupKey && existing.dedupKey && alert.dedupKey === existing.dedupKey) { if (tvDiag) { tvDupMsg = existing.message; tvDupType = existing.type } return true }
+            if (alert.dedupKey && existing.dedupKey && alert.dedupKey === existing.dedupKey) return true
             // TradingView alerts legitimately REPEAT through the day — the same
             // setup firing again is a new, meaningful signal, not a duplicate.
             // Never collapse them on matching message (Justin confirmed via the
@@ -308,11 +296,9 @@ export const useStore = create<AppState>()(
             // on similar headlines (e.g. "Tesla Q1 earnings beat" vs "Tesla
             // Q1 earnings beat estimates 15%").
             const hit = normalizeAlertMessage(existing.message) === normalizedNew
-            if (hit && tvDiag) { tvDupMsg = existing.message; tvDupType = existing.type }
             return hit
           })
           if (isDuplicate) {
-            if (tvDiag) console.warn('[TVDIAG] DROPPED: duplicate', { symbol: alert.symbol, msg: alert.message, matchedMsg: tvDupMsg, matchedType: tvDupType })
             return state
           }
           if (typeof window !== 'undefined') {
@@ -321,16 +307,11 @@ export const useStore = create<AppState>()(
           // Sort by timestamp desc (newest first) so backfilled alerts land in
           // chronological order instead of arriving-group-by-type order.
           const sorted = sortAlertsByTimestampDesc([alert, ...state.alerts])
-          if (tvDiag) {
-            const idx = sorted.findIndex(a => a.id === alert.id)
-            console.log('[TVDIAG] ADDED', { symbol: alert.symbol, sortIndex: idx, total: sorted.length, visibleInTop100: idx >= 0 && idx < 100, ts: alert.timestamp })
-          }
           // Deleted — here or on another open copy of this login — so it loads
           // HIDDEN: still in the symbol's data ribbon, never back on the timeline.
           // Only the auditor used to check deletes, so the TradingView and startup
           // backfills put deleted alerts straight back after a reload.
           if (isDeletedAlert(alert, state.removedAlertKeys)) {
-            if (tvDiag) console.warn('[TVDIAG] HIDDEN: deleted earlier', { symbol: alert.symbol })
             const hiddenAlertIds = new Set(state.hiddenAlertIds)
             hiddenAlertIds.add(alert.id)
             return { alerts: sorted.slice(0, 500), hiddenAlertIds }
