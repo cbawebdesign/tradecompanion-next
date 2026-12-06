@@ -118,8 +118,14 @@ export function categoryFor(tcType: TcAudioType): AudioCategory | null {
   return AUDIO_CATEGORIES.find(c => c.tcType === tcType)?.key ?? null
 }
 
-/** Types where the PDF says to read the symbol first (the default when Airtable has no "Read Symbol" column). */
-const READS_SYMBOL_BY_DEFAULT = new Set<TcAudioType>(['Press Release', 'Filing', 'TC Price Alert', 'Halts'])
+/**
+ * Types that read the symbol aloud when Airtable has no "Read Symbol" column.
+ * Empty for phase 1: on the Dec 2 call Chris and Justin agreed to ship simple
+ * per-category sounds first and leave ticker/price speech for later. A record
+ * can still opt in with a ticked "Read Symbol" checkbox. Justin's PDF lists
+ * Press Release, Filing, TC Price Alert and Halts for when speech comes back.
+ */
+const READS_SYMBOL_BY_DEFAULT = new Set<TcAudioType>([])
 
 export function readsSymbolByDefault(tcType: TcAudioType): boolean {
   return READS_SYMBOL_BY_DEFAULT.has(tcType)
@@ -129,19 +135,20 @@ export function readsSymbolByDefault(tcType: TcAudioType): boolean {
  * Built-in rules, used until the Airtable sync is connected (and as the last
  * resort if it has never succeeded). They follow Justin's "Audio Alert System
  * Basics" list; the `builtin:` sounds are placeholder tones standing in for
- * scanner.wav, offering.wav, pp.wav, shelf.wav and halt.wav.
+ * scanner.wav, offering.wav, pp.wav, shelf.wav, halt.wav and a price-alert sound.
+ * No speech in phase 1 (see READS_SYMBOL_BY_DEFAULT).
  */
 export const DEFAULT_AUDIO_RULES: AudioRule[] = [
   { id: 'default-scanner', tcType: 'Scanner', message: 'ALL', audioUrl: 'builtin:scanner', readSymbol: false },
   { id: 'default-webhook', tcType: 'Webhook', message: 'NONE', readSymbol: false },
   { id: 'default-catalyst', tcType: 'Catalyst PR', message: 'NONE', readSymbol: false },
-  { id: 'default-pr', tcType: 'Press Release', message: 'SOME', readSymbol: true },
-  { id: 'default-pr-offering', tcType: 'Press Release', message: 'offering', audioUrl: 'builtin:offering', readSymbol: true },
-  { id: 'default-pr-pp', tcType: 'Press Release', message: 'private placement', audioUrl: 'builtin:pp', readSymbol: true },
-  { id: 'default-filing', tcType: 'Filing', message: 'SOME', readSymbol: true },
-  { id: 'default-filing-s3', tcType: 'Filing', message: 'S-3', audioUrl: 'builtin:shelf', readSymbol: true },
-  { id: 'default-price', tcType: 'TC Price Alert', message: 'ALL', readSymbol: true },
-  { id: 'default-halt', tcType: 'Halts', message: 'ALL', audioUrl: 'builtin:halt', readSymbol: true },
+  { id: 'default-pr', tcType: 'Press Release', message: 'SOME', readSymbol: false },
+  { id: 'default-pr-offering', tcType: 'Press Release', message: 'offering', audioUrl: 'builtin:offering', readSymbol: false },
+  { id: 'default-pr-pp', tcType: 'Press Release', message: 'private placement', audioUrl: 'builtin:pp', readSymbol: false },
+  { id: 'default-filing', tcType: 'Filing', message: 'SOME', readSymbol: false },
+  { id: 'default-filing-s3', tcType: 'Filing', message: 'S-3', audioUrl: 'builtin:shelf', readSymbol: false },
+  { id: 'default-price', tcType: 'TC Price Alert', message: 'ALL', audioUrl: 'builtin:price', readSymbol: false },
+  { id: 'default-halt', tcType: 'Halts', message: 'ALL', audioUrl: 'builtin:halt', readSymbol: false },
 ]
 
 export const DEFAULT_RULE_SET: AudioRuleSet = { source: 'default', rules: DEFAULT_AUDIO_RULES, syncedAt: 0 }
@@ -305,9 +312,8 @@ export function rulesFromAirtable(
       warnings.push(`${rec.id}: ${tcType} "${message}" has no Audio File — skipped`)
       continue
     }
-    if (!att && playsOwnFile && readSymbol && tcType !== 'TC Price Alert') {
-      // Speech alone is allowed (price alerts are speech-only by design), but
-      // for other types a missing file is usually a mistake worth flagging.
+    if (!att && playsOwnFile && readSymbol) {
+      // Speech alone is allowed, but a missing file is usually a mistake.
       warnings.push(`${rec.id}: ${tcType} "${message}" has no Audio File — will only read the symbol`)
     }
     rules.push({ id: rec.id, tcType, message, audioUrl: att ? fileUrl(att) : undefined, readSymbol })

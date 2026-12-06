@@ -110,19 +110,23 @@ describe("built-in defaults follow Justin's list", () => {
     expect(steps({ type: 'tradingview', symbol: 'ABCD', message: 'x' })).toBeNull()
     expect(steps({ type: 'catalyst', symbol: 'ABCD', message: 'x' })).toBeNull()
   })
-  it('PR offering → symbol + offering; private placement → symbol + pp; other PRs → none', () => {
-    expect(steps(pr('ABCD Announces Pricing of Public Offering'))).toEqual([{ kind: 'speak', text: 'A B C D' }, { kind: 'clip', url: 'builtin:offering' }])
-    expect(steps(pr('ABCD closes private placement'))).toEqual([{ kind: 'speak', text: 'A B C D' }, { kind: 'clip', url: 'builtin:pp' }])
+  it('PR offering → offering sound; private placement → pp sound; other PRs → none', () => {
+    expect(steps(pr('ABCD Announces Pricing of Public Offering'))).toEqual([{ kind: 'clip', url: 'builtin:offering' }])
+    expect(steps(pr('ABCD closes private placement'))).toEqual([{ kind: 'clip', url: 'builtin:pp' }])
     expect(steps(pr('ABCD reports earnings'))).toBeNull()
   })
-  it('S-3 filing → symbol + shelf; other filings → none', () => {
-    expect(steps(filing('S-3: Registration statement'))).toEqual([{ kind: 'speak', text: 'A B C D' }, { kind: 'clip', url: 'builtin:shelf' }])
+  it('S-3 filing → shelf sound; other filings → none', () => {
+    expect(steps(filing('S-3: Registration statement'))).toEqual([{ kind: 'clip', url: 'builtin:shelf' }])
     expect(steps(filing('8-K: Current report'))).toBeNull()
   })
-  it('price alert → symbol + level as currency', () => {
+  it('price alert → its own sound', () => {
     expect(steps({ type: 'price', symbol: 'ABCD', message: 'Price hit upper alert' }, 4.25)).toEqual([
-      { kind: 'speak', text: 'A B C D, 4 dollars and 25 cents' },
+      { kind: 'clip', url: 'builtin:price' },
     ])
+  })
+  it('phase 1: nothing is spoken by default (Dec 2 call)', () => {
+    expect(DEFAULT_AUDIO_RULES.every(r => !r.readSymbol)).toBe(true)
+    expect(DEFAULT_AUDIO_RULES.filter(r => !['NONE', 'SOME'].includes(r.message)).every(r => r.audioUrl)).toBe(true)
   })
 })
 
@@ -164,16 +168,16 @@ describe('Airtable records → rules', () => {
     expect(warnings).toEqual([])
     expect(rules).toEqual([
       { id: 'rec1', tcType: 'Scanner', message: 'ALL', audioUrl: '/api/audio-rules/file?id=attScan123', readSymbol: false },
-      { id: 'rec2', tcType: 'Filing', message: 'SOME', audioUrl: undefined, readSymbol: true },
-      { id: 'rec3', tcType: 'Filing', message: 'S-3', audioUrl: '/api/audio-rules/file?id=attShelf12', readSymbol: true },
+      { id: 'rec2', tcType: 'Filing', message: 'SOME', audioUrl: undefined, readSymbol: false },
+      { id: 'rec3', tcType: 'Filing', message: 'S-3', audioUrl: '/api/audio-rules/file?id=attShelf12', readSymbol: false },
     ])
   })
 
-  it('an optional "Read Symbol" checkbox overrides the default', () => {
+  it('an optional "Read Symbol" checkbox turns speech on for that record', () => {
     const { rules } = rulesFromAirtable([
-      { id: 'rec1', fields: { 'TC Alert Type': 'Filing', 'TC Alert Message': 'S-3', 'Audio File': att('attShelf12'), 'Read Symbol': false } },
+      { id: 'rec1', fields: { 'TC Alert Type': 'Filing', 'TC Alert Message': 'S-3', 'Audio File': att('attShelf12'), 'Read Symbol': true } },
     ], fileUrl)
-    expect(rules[0].readSymbol).toBe(false)
+    expect(rules[0].readSymbol).toBe(true)
   })
 
   it('skips a record with no audio file (and warns)', () => {
@@ -198,7 +202,7 @@ describe('Airtable records → rules', () => {
   it('reads loose type names ("Halt", "Price Alert")', () => {
     const { rules } = rulesFromAirtable([
       { id: 'rec1', fields: { 'TC Alert Type': 'Halt', 'TC Alert Message': 'ALL', 'Audio File': att('attHalt123') } },
-      { id: 'rec2', fields: { 'TC Alert Type': 'Price Alert', 'TC Alert Message': 'ALL' } },
+      { id: 'rec2', fields: { 'TC Alert Type': 'Price Alert', 'TC Alert Message': 'ALL', 'Audio File': att('attPrice12') } },
     ], fileUrl)
     expect(rules.map(r => r.tcType)).toEqual(['Halts', 'TC Price Alert'])
   })

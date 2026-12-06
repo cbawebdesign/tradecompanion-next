@@ -84,9 +84,9 @@ describe('gate', () => {
   it('no rule for the alert → silent', () => {
     expect(planAlertAudio(mk({ type: 'news', message: 'Reports earnings' }))).toEqual({ silent: 'no-rule' })
   })
-  it('price alerts read the level', () => {
+  it('price alerts play their own sound (no speech in phase 1)', () => {
     expect(planAlertAudio(mk({ type: 'price', message: 'Price hit upper alert' }), { price: 4.25 })).toEqual({
-      steps: [{ kind: 'speak', text: 'A B C D, 4 dollars and 25 cents' }],
+      steps: [{ kind: 'clip', url: 'builtin:price' }],
       category: 'priceAlerts',
     })
   })

@@ -228,6 +228,7 @@ const BUILTIN_PATTERNS: Record<string, [number, number][]> = {
   pp: [[523, 110], [659, 110], [523, 160]],
   shelf: [[392, 160], [392, 160]],
   halt: [[1046, 100], [0, 60], [1046, 100], [0, 60], [1046, 160]],
+  price: [[587, 110], [784, 110], [988, 180]],
 }
 
 function playBuiltin(ctx: AudioContext, name: string): Promise<void> {
