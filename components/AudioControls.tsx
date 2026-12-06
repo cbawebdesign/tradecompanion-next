@@ -45,7 +45,7 @@ const SAMPLE: Record<TcAudioType, { type: string; symbol: string; message: strin
   'TC Price Alert': { type: 'price', symbol: 'ABCD', message: 'Price hit upper alert', price: 4.25 },
   'Webhook': { type: 'tradingview', symbol: 'ABCD', message: 'TradingView alert' },
   'Scanner': { type: 'scanner', symbol: 'ABCD', message: '▲ 40% intraday' },
-  'Halts': { type: 'halt', symbol: 'ABCD', message: 'Halted' },
+  'Halts': { type: 'tradingview', symbol: 'ABCD', message: 'ABCD -- Halted Up -- 1st Halt -- $1,250,000 in volume' },
   'Trade Exchange': { type: 'trade_exchange', symbol: 'ABCD', message: 'Trade Exchange post' },
 }
 

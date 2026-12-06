@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_AUDIO_RULES,
+  isHaltMessage,
   keywordMatches,
   priceWords,
   resolveAudio,
@@ -122,6 +123,31 @@ describe("built-in defaults follow Justin's list", () => {
     expect(steps({ type: 'price', symbol: 'ABCD', message: 'Price hit upper alert' }, 4.25)).toEqual([
       { kind: 'speak', text: 'A B C D, 4 dollars and 25 cents' },
     ])
+  })
+})
+
+describe('halts arrive as TradingView alerts', () => {
+  const rules = [
+    rule({ tcType: 'Webhook', message: 'NONE' }),
+    rule({ tcType: 'Halts', message: 'ALL', audioUrl: 'halt.wav', readSymbol: true }),
+  ]
+  const tv = (message: string) => ({ type: 'tradingview', symbol: 'GMM', message })
+
+  it('an LULD halt title plays the Halts sound, not the Webhook rule', () => {
+    expect(resolveAudio(tv('GMM -- Halted Up -- 1st Halt -- $22,916,368 in volume'), rules)).toMatchObject({
+      tcType: 'Halts', category: 'halts',
+      steps: [{ kind: 'speak', text: 'G M M' }, { kind: 'clip', url: 'halt.wav' }],
+    })
+    expect(isHaltMessage('GMM -- Halted Down -- 2nd Halt -- $310,004 in volume')).toBe(true)
+    expect(isHaltMessage('GMM -- Halted -- 3rd Halt -- $250,000 in volume')).toBe(true)
+  })
+  it('news halts too', () => {
+    expect(isHaltMessage('GMM -- News Pending -- Resumption TBD')).toBe(true)
+    expect(isHaltMessage('GMM -- News Pending -- Est. Resumption 7:30 AM')).toBe(true)
+  })
+  it('an ordinary TradingView alert is still a Webhook', () => {
+    expect(resolveAudio(tv('GMM crossed VWAP'), rules)).toBeNull()
+    expect(isHaltMessage('GMM halted trading pending news, says CEO')).toBe(false)
   })
 })
 

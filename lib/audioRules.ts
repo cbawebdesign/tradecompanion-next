@@ -92,7 +92,25 @@ const ALERT_TYPE_TO_TC: Record<string, TcAudioType> = {
   trade_exchange: 'Trade Exchange',
 }
 
-export function tcAudioTypeFor(alertType: string): TcAudioType | null {
+/**
+ * Halt alerts arrive as TradingView alerts: the worker's HaltAlertService
+ * delivers through the same path as a webhook, and Justin's own halt bot posts
+ * to TC's TradingView webhook. Both use the bot's title format:
+ *
+ *   "GMM -- Halted Up -- 1st Halt -- $22,916,368 in volume"
+ *   "GMM -- News Pending -- Resumption TBD"
+ *   "GMM -- News Pending -- Est. Resumption 7:30 AM"
+ *
+ * so a TradingView alert with one of these titles is a Halt for audio purposes.
+ */
+const HALT_TITLE = /^\s*\S+\s+--\s+(?:Halted(?:\s+(?:Up|Down))?\s+--\s+\d+(?:st|nd|rd|th)\s+Halt\b|News Pending\s+--\s+(?:Resumption TBD|Est\. Resumption)\b)/i
+
+export function isHaltMessage(message: string | undefined): boolean {
+  return !!message && HALT_TITLE.test(message)
+}
+
+export function tcAudioTypeFor(alertType: string, message?: string): TcAudioType | null {
+  if (alertType === 'tradingview' && isHaltMessage(message)) return 'Halts'
   return ALERT_TYPE_TO_TC[alertType] ?? null
 }
 
@@ -194,7 +212,7 @@ export function resolveAudio(
   rules: AudioRule[],
   opts: { price?: number } = {},
 ): AudioPlan | null {
-  const tcType = tcAudioTypeFor(alert.type)
+  const tcType = tcAudioTypeFor(alert.type, alert.message)
   if (!tcType) return null
 
   const typeRules = rules.filter(r => r.tcType === tcType)
