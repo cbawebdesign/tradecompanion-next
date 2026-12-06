@@ -1,19 +1,26 @@
 // Catalyst confirmation gate — ports the legacy CatalystScan logic.
 //
-// A catalyst headline alone is not an alert. Legacy watches the symbol's
-// 1-second bars for up to 45 min after the headline and only fires the
-// alert once BOTH of these are true:
-//   - cumulative dollar volume since the catalyst > $50k
-//   - bar high >= startPrice × priceMult (8% default; legacy varies by mkt cap)
+// A catalyst headline alone is not an alert. We watch the symbol's 1-second
+// bars for 20 min after the headline and only fire the alert once BOTH of
+// these are true:
+//   - cumulative dollar volume since the catalyst > DOLVOL_THRESHOLD
+//   - bar high >= startPrice × the market-cap tier's multiplier
 //
-// Headlines that never move price/volume silently drop at the 45 min timeout.
+// Headlines that never move price/volume silently drop at the timeout.
 // That's why the desktop app shows ~1 catalyst when the web client shows ~20.
 //
+// Market-cap tiers (agreed with Justin on the Dec 2 call, after Nvidia's
+// Jensen news never alerted because 8% is a small-cap move):
+//   - over $1B           → 3%
+//   - $250M to $1B       → 5%
+//   - smaller or unknown → 8% (the old single threshold)
+// The cap comes from TC's StockData (MarketCap, in millions). Until it
+// arrives the catalyst is held to the 8% default, which only errs strict.
+//
+// The 20-minute window is also from that call (was 45): a story that hasn't
+// drawn money within 20 minutes isn't one to send.
+//
 // Design choices vs. legacy:
-//   - Single priceMult of 1.08 instead of per-mkt-cap tiers (web client has no
-//     cheap mkt-cap lookup — Azure Function /api/MktCap is currently a stub).
-//     1.08 sits between legacy's mid-cap (1.10) and large-cap (1.075). We can
-//     iterate once mkt cap is available.
 //   - Forward-only. If a polled catalyst's saveTime is several minutes old,
 //     the confirmer only sees bars from now forward. Legacy backfills 1-min
 //     bars from saveTime to now; we can add that later if needed.
@@ -31,11 +38,15 @@ export interface PendingCatalyst {
   resourceId?: string
   source: string       // 'polling' | 'signalr'
   expires: Date        // saveTime + TIMEOUT_MINUTES
+  priceMult: number    // from the market-cap tier; DEFAULT_PRICE_MULT until the cap is known
+  marketCapM?: number | null
 }
 
 interface ConfirmerCallbacks {
   onConfirmed: (cat: PendingCatalyst, bar: BarLike) => void
   subscribeSymbol: (symbol: string) => void
+  /** Market cap in millions, or null if unknown. Optional: without it every catalyst uses the default. */
+  lookupMarketCapM?: (symbol: string) => Promise<number | null>
 }
 
 interface BarLike {
@@ -48,9 +59,18 @@ interface BarLike {
   v?: number             // volume
 }
 
-const PRICE_MULT = 1.08
-const DOLVOL_THRESHOLD = 50_000
-const TIMEOUT_MINUTES = 45
+export const DEFAULT_PRICE_MULT = 1.08
+/** Dollar volume needed inside the window. Placeholder until Justin gives the number. */
+export const DOLVOL_THRESHOLD = 50_000
+export const TIMEOUT_MINUTES = 20
+
+/** The move a catalyst needs, by market cap in millions (null = not known to TC). */
+export function priceMultForMarketCap(marketCapM: number | null | undefined): number {
+  if (marketCapM == null || !(marketCapM > 0)) return DEFAULT_PRICE_MULT
+  if (marketCapM > 1000) return 1.03
+  if (marketCapM >= 250) return 1.05
+  return DEFAULT_PRICE_MULT
+}
 const CLEANUP_INTERVAL_MS = 30_000
 
 class CatalystConfirmer {
@@ -95,8 +115,10 @@ class CatalystConfirmer {
       resourceId: input.resourceId,
       source: input.source,
       expires,
+      priceMult: DEFAULT_PRICE_MULT,
     }
     this.pending.push(cat)
+    this.lookupTier(cat)
     this.dolVolPerSymbol.set(symbol, 0)
 
     if (!this.subscribedSymbols.has(symbol)) {
@@ -126,13 +148,14 @@ class CatalystConfirmer {
     const newDolVol = (this.dolVolPerSymbol.get(symbol) ?? 0) + addedDolVol
     this.dolVolPerSymbol.set(symbol, newDolVol)
 
-    const priceThreshold = match.startPrice * PRICE_MULT
+    const priceThreshold = match.startPrice * match.priceMult
     const high = bar.h ?? bar.c ?? 0
 
     if (newDolVol > DOLVOL_THRESHOLD && high >= priceThreshold) {
       console.log(
         `[catalyst-confirm] ${symbol} fired — dolVol=$${newDolVol.toFixed(0)} ` +
-        `high=${high} >= ${priceThreshold.toFixed(2)} (start=${match.startPrice})`
+        `high=${high} >= ${priceThreshold.toFixed(2)} (start=${match.startPrice}, ` +
+        `+${Math.round((match.priceMult - 1) * 100)}% tier, cap=${match.marketCapM ?? '?'}M)`
       )
       this.callbacks?.onConfirmed(match, bar)
       this.drop(match)
@@ -144,7 +167,7 @@ class CatalystConfirmer {
     const stillAlive: PendingCatalyst[] = []
     for (const p of this.pending) {
       if (now >= p.expires) {
-        console.log(`[catalyst-confirm] ${p.symbol} timed out at 45min — dropped`)
+        console.log(`[catalyst-confirm] ${p.symbol} timed out at ${TIMEOUT_MINUTES}min — dropped`)
       } else {
         stillAlive.push(p)
       }
@@ -155,6 +178,18 @@ class CatalystConfirmer {
         this.dolVolPerSymbol.delete(sym)
       }
     }
+  }
+
+  /** Set the catalyst's move threshold from its market cap once the lookup answers. */
+  private lookupTier(cat: PendingCatalyst) {
+    const lookup = this.callbacks?.lookupMarketCapM
+    if (!lookup) return
+    lookup(cat.symbol)
+      .then(capM => {
+        cat.marketCapM = capM
+        cat.priceMult = priceMultForMarketCap(capM)
+      })
+      .catch(() => { /* keep the default */ })
   }
 
   private drop(p: PendingCatalyst) {

@@ -8,6 +8,7 @@ import { announceAlert } from '@/lib/alertAudio'
 import { isFilteredPrMatch } from '@/lib/filteredPr'
 import { buildExcludePrRegex, isBlacklistedPr } from '@/lib/excludePrPatterns'
 import { catalystConfirmer, buildConfirmedAlert } from '@/lib/catalystConfirmer'
+import { getMarketCapM } from '@/components/StockDataRibbon'
 import { prevMarketCloseISO } from '@/lib/marketCalendar'
 import type { Alert, Quote } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
@@ -798,6 +799,9 @@ export function useSignalR() {
               console.error('[catalyst-confirm] Sub1s failed for', symbol, err)
             )
           },
+          // The move a catalyst needs depends on its market cap (3% over $1B,
+          // 5% from $250M, else 8%) — see lib/catalystConfirmer.ts.
+          lookupMarketCapM: (symbol: string) => getMarketCapM(symbol, configRef.current.hubUrl || ''),
           onConfirmed: (cat, bar) => {
             const alert = buildConfirmedAlert(cat, bar)
             if (addAlert(alert)) announceAlert(alert)
