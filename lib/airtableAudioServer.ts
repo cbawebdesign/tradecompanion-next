@@ -9,7 +9,7 @@
 // 5 requests/sec per base; at one sync per 15 minutes per server instance (plus
 // the CDN caching in front of the routes) we stay far below that.
 
-import type { AirtableRecord } from '@/lib/audioRules'
+import type { AirtableAttachment, AirtableRecord } from '@/lib/audioRules'
 
 export const AUDIO_BASE_ID = process.env.AIRTABLE_AUDIO_BASE_ID || 'appzXiLGByDdzpSvp'
 export const AUDIO_TABLE_ID = process.env.AIRTABLE_AUDIO_TABLE_ID || 'tbly9Z9zXaTRdKhOf'
@@ -52,7 +52,20 @@ async function fetchAll(): Promise<AirtableRecord[]> {
  * otherwise cached. On failure returns the last good copy; throws only if there
  * has never been one.
  */
+/**
+ * A forced refresh (an unknown file id, an expired file URL) is allowed at most
+ * once a minute. The file route is public, so without this anyone could request
+ * made-up ids and have every one trigger a full Airtable read, burning the
+ * base's 5 requests/sec limit and locking the token out.
+ */
+const FORCE_MIN_INTERVAL_MS = 60_000
+let lastForcedAt = 0
+
 export async function getAudioRecords(force = false): Promise<{ records: AirtableRecord[]; fetchedAt: number; stale: boolean }> {
+  if (force && cache) {
+    if (Date.now() - lastForcedAt < FORCE_MIN_INTERVAL_MS) return { ...cache, stale: false }
+    lastForcedAt = Date.now()
+  }
   if (!force && cache && Date.now() - cache.fetchedAt < TTL_MS) {
     return { ...cache, stale: false }
   }
@@ -68,4 +81,20 @@ export async function getAudioRecords(force = false): Promise<{ records: Airtabl
     }
     throw err
   }
+}
+
+/**
+ * Only audio is ever served, with a type we choose. The attachment's own type
+ * comes from whoever uploaded it to Airtable; trusting it would let an HTML or
+ * SVG file in that table be served from TC's origin.
+ */
+const AUDIO_TYPES: Record<string, string> = {
+  wav: 'audio/wav', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', webm: 'audio/webm',
+}
+export function audioTypeOf(att: AirtableAttachment): string | null {
+  const t = (att.type || '').toLowerCase().split(';')[0].trim()
+  if (t === 'audio/x-wav' || t === 'audio/wave' || t === 'audio/vnd.wave') return 'audio/wav'
+  if (Object.values(AUDIO_TYPES).includes(t)) return t
+  const ext = (att.filename || '').toLowerCase().split('.').pop() || ''
+  return AUDIO_TYPES[ext] ?? null
 }

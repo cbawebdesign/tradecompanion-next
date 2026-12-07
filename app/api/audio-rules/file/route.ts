@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { AirtableAttachment } from '@/lib/audioRules'
-import { audioTokenConfigured, getAudioRecords } from '@/lib/airtableAudioServer'
+import { audioTokenConfigured, audioTypeOf, getAudioRecords } from '@/lib/airtableAudioServer'
 
 /**
  * Serves one rule's audio file by Airtable attachment id.
@@ -15,6 +15,7 @@ import { audioTokenConfigured, getAudioRecords } from '@/lib/airtableAudioServer
 export const dynamic = 'force-dynamic'
 
 const MAX_BYTES = 2 * 1024 * 1024
+
 
 function findAttachment(records: { fields: Record<string, unknown> }[], id: string): AirtableAttachment | undefined {
   for (const r of records) {
@@ -43,6 +44,8 @@ export async function GET(request: NextRequest) {
       att = findAttachment(records, id)
     }
     if (!att) return NextResponse.json({ error: 'not found' }, { status: 404 })
+    const contentType = audioTypeOf(att)
+    if (!contentType) return NextResponse.json({ error: 'not an audio file' }, { status: 415 })
 
     let res = await fetch(att.url, { cache: 'no-store' })
     if (res.status === 403 || res.status === 410) {
@@ -53,13 +56,18 @@ export async function GET(request: NextRequest) {
       res = await fetch(att.url, { cache: 'no-store' })
     }
     if (!res.ok) return NextResponse.json({ error: `upstream ${res.status}` }, { status: 502 })
+    if (Number(res.headers.get('content-length') || 0) > MAX_BYTES) {
+      return NextResponse.json({ error: 'file too large' }, { status: 413 })
+    }
 
     const buf = await res.arrayBuffer()
     if (buf.byteLength > MAX_BYTES) return NextResponse.json({ error: 'file too large' }, { status: 413 })
 
     return new NextResponse(buf, {
       headers: {
-        'Content-Type': att.type || res.headers.get('content-type') || 'audio/wav',
+        'Content-Type': contentType,
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
         'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
       },
     })
