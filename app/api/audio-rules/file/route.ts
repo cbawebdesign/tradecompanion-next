@@ -19,8 +19,9 @@ const MAX_BYTES = 2 * 1024 * 1024
 
 function findAttachment(records: { fields: Record<string, unknown> }[], id: string): AirtableAttachment | undefined {
   for (const r of records) {
-    const files = r.fields?.['Audio File']
-    if (!Array.isArray(files)) continue
+    // Same field choice as rulesFromAirtable: the attachment list, wherever it is.
+    const files = [r.fields?.['Attachments'], r.fields?.['Audio File']].find(Array.isArray)
+    if (!files) continue
     const att = (files as AirtableAttachment[]).find(a => a?.id === id)
     if (att) return att
   }
