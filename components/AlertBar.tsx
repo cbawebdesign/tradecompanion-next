@@ -17,6 +17,8 @@ import { clipboardTextForAlert, popupTitleForAlert } from '@/lib/alertClipboard'
 import { formatAlertText } from '@/lib/formatAlertText'
 import { alertDisplayColor } from '@/lib/alertTypeColor'
 import { openInViewer } from '@/lib/linkViewer'
+import { isHaltMessage } from '@/lib/audioRules'
+import { isHaltMuted, withHaltMuted } from '@/lib/haltMute'
 
 // Treat as a real ticker for the purposes of AHK / Add-to-Watchlist / Flag.
 // RSS/YT/SUB/MAIL/NEWS rows carry these placeholders so the action would
@@ -57,6 +59,7 @@ export function AlertBar({ isPopout = false }: AlertBarProps) {
     standaloneAlerts,
     triggeredPriceAlerts,
     isBootstrapping,
+    updateConfig,
   } = useStore()
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -85,7 +88,11 @@ export function AlertBar({ isPopout = false }: AlertBarProps) {
   const contextMenuRef = useRef<HTMLDivElement>(null)
 
   // Filter out hidden alerts
-  const visibleAlerts = alerts.filter(a => !hiddenAlertIds.has(a.id)).slice(0, 100)
+  // Halts for a stock muted today are hidden, including ones that arrived
+  // before the mute (WFF's 30 earlier halts shouldn't stay on screen either).
+  const visibleAlerts = alerts
+    .filter(a => !hiddenAlertIds.has(a.id) && !isHaltMuted(a, config.mutedHalts))
+    .slice(0, 100)
 
   // Close context menu when clicking outside
   useEffect(() => {
@@ -456,6 +463,19 @@ export function AlertBar({ isPopout = false }: AlertBarProps) {
                     >
                       ✕
                     </button>
+                    {isHaltMessage(alert.message) && alert.symbol && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          updateConfig({ mutedHalts: withHaltMuted(useStore.getState().config.mutedHalts, alert.symbol) })
+                        }}
+                        className="ml-1 text-sm opacity-60 hover:opacity-100"
+                        title={`Mute ${alert.symbol} halts for the rest of today (undo in the ▾ sound menu)`}
+                        aria-label={`Mute ${alert.symbol} halts for the rest of today`}
+                      >
+                        🔕
+                      </button>
+                    )}
                   </td>
                   <td
                     className="px-2 py-1 max-w-md"

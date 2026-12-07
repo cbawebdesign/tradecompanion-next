@@ -33,9 +33,12 @@ export const WEBCONFIG_DENYLIST = new Set<string>([
   // With live sync, switching AHK off on a laptop that has no companion would
   // switch it off on the trading desktop a second later.
   'ahkEnabled', 'ahkUrl',
-  // "Pause audio" is for the trader at THIS desk right now; pausing the laptop
-  // must not silence the trading desktop.
-  'audioPausedUntil',
+  // Audio is per device (Justin, Dec 7: "I want audio to come through on my
+  // main desktop but silent on the second session on my iPad. When I change
+  // the audio settings on the iPad, they auto sync on the main desktop.")
+  // So the on/off switch, the per-category switches, speech and Pause all stay
+  // on the machine they were set on.
+  'audioEnabled', 'audioCategories', 'ttsEnabled', 'audioPausedUntil',
 ])
 
 /** [upper, lower] — compact, because this rides every save. */
@@ -151,8 +154,9 @@ export function buildSyncPayload(state: State): SyncPayload | null {
     watchlists: watchlistsForBackend,
     configs: {
       tradingViewId: state.config.tradingViewId,
-      audioEnabled: String(state.config.audioEnabled),
-      ttsEnabled: String(state.config.ttsEnabled),
+      // No audioEnabled / ttsEnabled: audio is per device (see the denylist).
+      // Nothing reads those top-level keys, and sending them meant muting the
+      // iPad still triggered a save round trip on every other open copy.
       theme: state.config.theme,
       excludeFilings: state.config.excludeFilings || '',
       filteredPrPositive: state.config.filteredPrPositive || '',

@@ -151,6 +151,8 @@ export interface AppConfig {
   // "Pause audio" (timeline header) until this time (ms). Shared by this
   // computer's windows, deliberately NOT synced to other devices.
   audioPausedUntil?: number | null
+  /** Stocks whose halt alerts are muted for the rest of the ET day — lib/haltMute. Syncs. */
+  mutedHalts?: { date: string; symbols: string[] } | null
   // Per-list sort persistence (Justin: sort survives navigation)
   watchlistSort?: { col: 'symbol' | 'change' | null; dir: 'asc' | 'desc' }
   flaggedSort?: { col: 'symbol' | 'last' | 'changePercent' | null; dir: 'asc' | 'desc' }

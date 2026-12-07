@@ -15,7 +15,7 @@ import { PriceAlertInput } from './PriceAlertInput'
 import { fireAhk } from '@/lib/ahk'
 import { prevMarketCloseISO } from '@/lib/marketCalendar'
 import { formatAlertText } from '@/lib/formatAlertText'
-import { alertDisplayColor } from '@/lib/alertTypeColor'
+import { alertDisplayColor, alertTypeColorHex } from '@/lib/alertTypeColor'
 import { parseTvPayload } from '@/lib/tvPayload'
 import { openInViewer } from '@/lib/linkViewer'
 import { clipboardTextForAlert, popupTitleForAlert } from '@/lib/alertClipboard'
@@ -287,7 +287,9 @@ export function AlertsPage({ isPopout = false }: AlertsPageProps) {
             id: `db-cat-${c.time}-${c.symbol}`,
             symbol: fetchedFor,
             message: c.text,
-            type: 'catalyst', color: '',
+            // Every press release headline, not a confirmed catalyst: the
+            // timeline's press release color (see Watchlist.tsx).
+            type: 'catalyst', color: alertTypeColorHex('news'),
             timestamp: parseEt(c.time), read: false,
             url: catUrl,
           })

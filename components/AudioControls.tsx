@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '@/store/useStore'
+import { mutedHaltSymbols, withHaltUnmuted } from '@/lib/haltMute'
 import { AUDIO_CATEGORIES, resolveAudio, type AudioCategory, type TcAudioType } from '@/lib/audioRules'
 import { installAudioUnlock, isAudioUnlocked, onAudioUnlockChange, testAudio } from '@/lib/alertAudio'
 
@@ -179,11 +180,42 @@ export function AudioControls() {
             Audio alerts
           </div>
           <AudioCategoryList showTest />
+          <MutedHaltsList />
           <div className="text-[10px] mt-2" style={{ color: 'var(--text-muted)' }}>
             {source === 'airtable' ? 'Sounds from the audio rules in Airtable.' : 'Default sounds (Airtable rules not connected yet).'}
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/** Stocks whose halts are muted today (🔕 on a halt row), each with an undo. */
+function MutedHaltsList() {
+  const mutes = useStore((s) => s.config.mutedHalts)
+  const updateConfig = useStore((s) => s.updateConfig)
+  const symbols = mutedHaltSymbols(mutes)
+  if (symbols.length === 0) return null
+  return (
+    <div className="mt-3 pt-2 border-t" style={{ borderColor: 'var(--border-color, #1f2937)' }}>
+      <div className="text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
+        Halts muted today
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {symbols.map((sym) => (
+          <button
+            key={sym}
+            type="button"
+            onClick={() => updateConfig({ mutedHalts: withHaltUnmuted(useStore.getState().config.mutedHalts, sym) })}
+            className="text-xs font-mono px-1.5 py-0.5 rounded border hover:opacity-80"
+            style={{ borderColor: 'var(--border-color, #374151)', color: 'var(--text-primary)' }}
+            title={`Unmute ${sym} halts`}
+          >
+            {sym} ✕
+          </button>
+        ))}
+      </div>
+      <div className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>Clears itself tomorrow.</div>
     </div>
   )
 }
