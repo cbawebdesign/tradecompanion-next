@@ -185,7 +185,7 @@ describe('Airtable records → rules', () => {
       { id: 'rec1', fields: { 'TC Alert Type': 'Scanner', 'TC Alert Message': 'ALL' } },
     ], fileUrl)
     expect(rules).toEqual([])
-    expect(warnings[0]).toMatch(/no Audio File/)
+    expect(warnings[0]).toMatch(/no sound file/)
   })
 
   it('skips unknown types and flags duplicate mode records', () => {

@@ -222,7 +222,12 @@ export function resolveAudio(
   const tcType = tcAudioTypeFor(alert.type, alert.message)
   if (!tcType) return null
 
-  const typeRules = rules.filter(r => r.tcType === tcType)
+  // Halts arrive as TradingView webhooks, and Justin's table maps them that
+  // way: Webhook rules keyed "Halted Up" / "Halted Down". So when the table has
+  // no Halts records, a halt is matched against the Webhook rules. It stays in
+  // the Halts category, so the Halts switch still mutes it.
+  const ruleType: TcAudioType = tcType === 'Halts' && !rules.some(r => r.tcType === 'Halts') ? 'Webhook' : tcType
+  const typeRules = rules.filter(r => r.tcType === ruleType)
   const modeRule = typeRules.find(r => asMode(r.message))
   if (!modeRule) return null // type not in Airtable: play nothing
   const mode = asMode(modeRule.message)!
@@ -236,7 +241,7 @@ export function resolveAudio(
     let best: AudioRule | null = null
     for (const r of typeRules) {
       if (asMode(r.message)) continue
-      if (!keywordMatches(tcType, r.message, message)) continue
+      if (!keywordMatches(ruleType, r.message, message)) continue
       if (!best || r.message.trim().length > best.message.trim().length) best = r
     }
     chosen = best ?? (mode === 'MOST' ? modeRule : null)
@@ -297,10 +302,13 @@ export function rulesFromAirtable(
   for (const rec of records) {
     const f = rec.fields || {}
     const tcType = parseTcAudioType(f['TC Alert Type'])
-    const message = String(f['TC Alert Message'] ?? '').trim()
+    // Quotes around a keyword ("X Brief") are how it was typed, not part of it.
+    const message = String(f['TC Alert Message'] ?? '').trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim()
     if (!tcType) { warnings.push(`${rec.id}: unknown TC Alert Type "${String(f['TC Alert Type'] ?? '')}"`); continue }
     if (!message) { warnings.push(`${rec.id}: empty TC Alert Message`); continue }
-    const files = Array.isArray(f['Audio File']) ? (f['Audio File'] as AirtableAttachment[]) : []
+    // The sound is in the "Attachments" field; in Justin's base "Audio File" is
+    // a text column holding the file's name. Whichever is an attachment list wins.
+    const files = ([f['Attachments'], f['Audio File']].find(Array.isArray) ?? []) as AirtableAttachment[]
     const att = files.find(a => a && a.id && a.url)
     const readRaw = f['Read Symbol']
     const readSymbol = typeof readRaw === 'boolean' ? readRaw : readsSymbolByDefault(tcType)
@@ -309,12 +317,12 @@ export function rulesFromAirtable(
     // MOST records do.
     const playsOwnFile = mode === null || mode === 'ALL' || mode === 'MOST'
     if (!att && playsOwnFile && !readSymbol) {
-      warnings.push(`${rec.id}: ${tcType} "${message}" has no Audio File — skipped`)
+      warnings.push(`${rec.id}: ${tcType} "${message}" has no sound file — skipped`)
       continue
     }
     if (!att && playsOwnFile && readSymbol) {
       // Speech alone is allowed, but a missing file is usually a mistake.
-      warnings.push(`${rec.id}: ${tcType} "${message}" has no Audio File — will only read the symbol`)
+      warnings.push(`${rec.id}: ${tcType} "${message}" has no sound file — will only read the symbol`)
     }
     rules.push({ id: rec.id, tcType, message, audioUrl: att ? fileUrl(att) : undefined, readSymbol })
   }
