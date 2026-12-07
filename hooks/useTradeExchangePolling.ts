@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useStore } from '@/store/useStore'
+import { announceAlert } from '@/lib/alertAudio'
 import { proxyUrl } from '@/lib/proxyUrl'
 import type { Alert } from '@/types'
 import { alertTypeColorHex } from '@/lib/alertTypeColor'
@@ -144,7 +145,7 @@ export function useTradeExchangePolling() {
 
         if (batch.length > 0) {
           if (isInitialFetch) addAlerts(batch)
-          else batch.forEach(a => addAlert(a))
+          else batch.forEach(a => { if (addAlert(a)) announceAlert(a) })
         }
         if (newCount > 0) {
           console.log('TradeExchange:', newCount, 'new posts', isInitialFetch ? '(initial)' : '(poll)')

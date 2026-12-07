@@ -13,6 +13,7 @@ import {
   applyRemoteMessage, type TimelineMessage,
 } from '@/lib/timelineSync'
 import { parseEt } from '@/lib/etTime'
+import { DEFAULT_RULE_SET, type AudioRuleSet } from '@/lib/audioRules'
 
 // Pane identifiers for focus management
 export type PaneId = 'watchlist' | 'alertbar' | 'alerts' | 'scanner' | null
@@ -54,6 +55,10 @@ interface AppState {
   // or added hidden because it was deleted earlier. Only a true should make a
   // sound — see announceAlert in lib/alertAudio.
   addAlert: (alert: Alert) => boolean
+  // Audio-alert rules (lib/audioRules), from /api/audio-rules. Not persisted
+  // here; useAudioRules keeps the last good copy in localStorage itself.
+  audioRules: AudioRuleSet
+  setAudioRules: (rules: AudioRuleSet) => void
   addAlerts: (alerts: Alert[]) => void
   markAlertRead: (id: string) => void
   clearAlerts: () => void
@@ -153,19 +158,6 @@ interface AppState {
 
 }
 
-const defaultAlertSounds: Record<string, { enabled: boolean; frequency: number; duration: number }> = {
-  news: { enabled: true, frequency: 800, duration: 150 },
-  filing: { enabled: true, frequency: 600, duration: 200 },
-  tweet: { enabled: true, frequency: 900, duration: 120 },
-  catalyst: { enabled: true, frequency: 700, duration: 180 },
-  trade_exchange: { enabled: true, frequency: 750, duration: 150 },
-  tradingview: { enabled: true, frequency: 1000, duration: 200 },
-  price: { enabled: true, frequency: 1200, duration: 150 },
-  rss: { enabled: true, frequency: 500, duration: 250 },
-  mail: { enabled: true, frequency: 550, duration: 200 },
-  scanner: { enabled: true, frequency: 850, duration: 150 },
-}
-
 export const defaultConfig: AppConfig = {
   tradingViewId: '',
   apiKey: '',
@@ -191,7 +183,6 @@ export const defaultConfig: AppConfig = {
   bannedScannerSymbols: '',
   ahkEnabled: false,
   ahkUrl: 'http://localhost:9876',
-  alertSounds: defaultAlertSounds,
 }
 
 const dedupedLocalStorage = createDedupedStorage(() => localStorage)
@@ -226,6 +217,9 @@ export const useStore = create<AppState>()(
       chartMode: false,
       setChartMode: (chartMode) => set({ chartMode }),
       toggleChartMode: () => set((state) => ({ chartMode: !state.chartMode })),
+
+      audioRules: DEFAULT_RULE_SET,
+      setAudioRules: (audioRules) => set({ audioRules }),
 
       // Alerts
       alerts: [],

@@ -116,7 +116,10 @@ export interface AppConfig {
   tradingViewId: string
   apiKey: string
   hubUrl: string
+  // Global audio switch (timeline header speaker button).
   audioEnabled: boolean
+  // Legacy field, still written to the server doc for older builds. The new
+  // audio system speaks only what the rules say (lib/audioRules); unused here.
   ttsEnabled: boolean
   alertBarHeight: number
   alertBarHeightPercent: number  // 10-60, % of viewport height; preferred over alertBarHeight
@@ -142,8 +145,12 @@ export interface AppConfig {
   hideBlockedSymbols?: boolean
   ahkEnabled: boolean
   ahkUrl: string  // local companion server URL (e.g. http://localhost:9876)
-  // Per-type audio settings
-  alertSounds: Record<string, { enabled: boolean; frequency: number; duration: number }>
+  // Per-category audio switches (Press Releases, Filings, …). A missing key
+  // means on. Rides the webConfig blob, so it follows the user between devices.
+  audioCategories?: Partial<Record<import('@/lib/audioRules').AudioCategory, boolean>>
+  // "Pause audio" (timeline header) until this time (ms). Shared by this
+  // computer's windows, deliberately NOT synced to other devices.
+  audioPausedUntil?: number | null
   // Per-list sort persistence (Justin: sort survives navigation)
   watchlistSort?: { col: 'symbol' | 'change' | null; dir: 'asc' | 'desc' }
   flaggedSort?: { col: 'symbol' | 'last' | 'changePercent' | null; dir: 'asc' | 'desc' }
