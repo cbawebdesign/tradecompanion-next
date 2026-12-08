@@ -15,7 +15,7 @@ import { StockDataRibbon, useCompanyName, ChinaScoreBadge } from './StockDataRib
 import { ResizableTh } from './ResizableTh'
 import { PriceAlertInput } from './PriceAlertInput'
 import { formatAlertText } from '@/lib/formatAlertText'
-import { alertDisplayColor } from '@/lib/alertTypeColor'
+import { alertDisplayColor, alertTypeColorHex } from '@/lib/alertTypeColor'
 import { parseTvPayload } from '@/lib/tvPayload'
 import { openInViewer } from '@/lib/linkViewer'
 import { clipboardTextForAlert, popupTitleForAlert } from '@/lib/alertClipboard'
@@ -54,23 +54,26 @@ async function prefetchRibbon(symbols: string[], baseUrl: string, _userKey: stri
         const mapped: Alert[] = []
         data.tweets?.forEach((t: any) => {
           const tweetUrl = t.id_long ? `https://x.com/${t.source}/status/${t.id_long}` : undefined
-          mapped.push({ id: `db-tweet-${t.time}-${t.source}`, symbol: sym, message: `@${t.source}: ${t.text}`, type: 'tweet', color: '#1da1f2', timestamp: parseEt(t.time), read: false, url: tweetUrl })
+          mapped.push({ id: `db-tweet-${t.time}-${t.source}`, symbol: sym, message: `@${t.source}: ${t.text}`, type: 'tweet', color: alertTypeColorHex('tweet'), timestamp: parseEt(t.time), read: false, url: tweetUrl })
         })
         data.filings?.forEach((f: any) => {
-          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: sym, message: f.text, type: 'filing', color: '#00bcd4', timestamp: parseEt(f.time), read: false, url: f.url })
+          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: sym, message: f.text, type: 'filing', color: alertTypeColorHex('filing'), timestamp: parseEt(f.time), read: false, url: f.url })
         })
         data.tradeExchange?.forEach((tx: any) => {
-          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: sym, message: `[${tx.source}] ${tx.text}`, type: 'trade_exchange', color: '#eab308', timestamp: parseEt(tx.time), read: false })
+          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: sym, message: `[${tx.source}] ${tx.text}`, type: 'trade_exchange', color: alertTypeColorHex('trade_exchange'), timestamp: parseEt(tx.time), read: false })
         })
         data.tradingView?.forEach((tv: any) => {
           // Same unwrap as the timeline — these rows were showing the raw
           // JSON body for a webhook that names its own title/url.
           const tvp = parseTvPayload(tv.text)
-          mapped.push({ id: `db-tv-${tv.time}`, symbol: sym, message: tvp.text, type: 'tradingview', color: '#4caf50', timestamp: parseEt(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
+          mapped.push({ id: `db-tv-${tv.time}`, symbol: sym, message: tvp.text, type: 'tradingview', color: alertTypeColorHex('tradingview'), timestamp: parseEt(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
         })
+        // The server's "catalysts" are every press release headline, so they take
+        // the timeline's press release color (Justin, Dec 7: the purple was
+        // unreadable for him; the timeline's pale blue is the one he can see).
         data.catalysts?.forEach((c: any) => {
           const catUrl = c.resource_id ? `/api/pr?id=${c.resource_id}` : undefined
-          mapped.push({ id: `db-cat-${c.time}-${c.symbol}`, symbol: sym, message: c.text, type: 'catalyst', color: '#9c27b0', timestamp: parseEt(c.time), read: false, url: catUrl })
+          mapped.push({ id: `db-cat-${c.time}-${c.symbol}`, symbol: sym, message: c.text, type: 'catalyst', color: alertTypeColorHex('news'), timestamp: parseEt(c.time), read: false, url: catUrl })
         })
         // Airtable reports. The server has always returned these; no call site
         // ever read them. See lib/reportAlerts.
@@ -243,22 +246,25 @@ export function Watchlist({ isPopout = false }: WatchlistProps) {
         data.tweets?.forEach((t: any) => {
           // Build tweet URL from source (username) — AlertsBySymbol returns source=username
           const tweetUrl = t.id_long ? `https://x.com/${t.source}/status/${t.id_long}` : undefined
-          mapped.push({ id: `db-tweet-${t.time}-${t.source}`, symbol: fetchedFor, message: `@${t.source}: ${t.text}`, type: 'tweet', color: '#1da1f2', timestamp: parseEt(t.time), read: false, url: tweetUrl })
+          mapped.push({ id: `db-tweet-${t.time}-${t.source}`, symbol: fetchedFor, message: `@${t.source}: ${t.text}`, type: 'tweet', color: alertTypeColorHex('tweet'), timestamp: parseEt(t.time), read: false, url: tweetUrl })
         })
         data.filings?.forEach((f: any) => {
-          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: fetchedFor, message: f.text, type: 'filing', color: '#00bcd4', timestamp: parseEt(f.time), read: false, url: f.url })
+          mapped.push({ id: `db-filing-${f.time}-${f.source}`, symbol: fetchedFor, message: f.text, type: 'filing', color: alertTypeColorHex('filing'), timestamp: parseEt(f.time), read: false, url: f.url })
         })
         data.tradeExchange?.forEach((tx: any) => {
-          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: fetchedFor, message: `[${tx.source}] ${tx.text}`, type: 'trade_exchange', color: '#eab308', timestamp: parseEt(tx.time), read: false })
+          mapped.push({ id: `db-tx-${tx.time}-${tx.source}`, symbol: fetchedFor, message: `[${tx.source}] ${tx.text}`, type: 'trade_exchange', color: alertTypeColorHex('trade_exchange'), timestamp: parseEt(tx.time), read: false })
         })
         data.tradingView?.forEach((tv: any) => {
           // Same unwrap as the timeline — see lib/tvPayload.
           const tvp = parseTvPayload(tv.text)
-          mapped.push({ id: `db-tv-${tv.time}`, symbol: fetchedFor, message: tvp.text, type: 'tradingview', color: '#4caf50', timestamp: parseEt(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
+          mapped.push({ id: `db-tv-${tv.time}`, symbol: fetchedFor, message: tvp.text, type: 'tradingview', color: alertTypeColorHex('tradingview'), timestamp: parseEt(tv.time), read: false, ...(tvp.url ? { url: tvp.url } : {}) })
         })
+        // The server's "catalysts" are every press release headline, so they take
+        // the timeline's press release color (Justin, Dec 7: the purple was
+        // unreadable for him; the timeline's pale blue is the one he can see).
         data.catalysts?.forEach((c: any) => {
           const catUrl = c.resource_id ? `/api/pr?id=${c.resource_id}` : undefined
-          mapped.push({ id: `db-cat-${c.time}-${c.symbol}`, symbol: fetchedFor, message: c.text, type: 'catalyst', color: '#9c27b0', timestamp: parseEt(c.time), read: false, url: catUrl })
+          mapped.push({ id: `db-cat-${c.time}-${c.symbol}`, symbol: fetchedFor, message: c.text, type: 'catalyst', color: alertTypeColorHex('news'), timestamp: parseEt(c.time), read: false, url: catUrl })
         })
         mapped.push(...mapReportAlerts(data.reports, fetchedFor))
         // Cache regardless of whether the user is still on this symbol — a

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { isHaltMuted } from '@/lib/haltMute'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Alert, Quote, Watchlist, WatchlistSymbol, AppConfig, ConnectionState, ScannerAlert, AlertSubscription, AlertType } from '@/types'
 import { logAlert } from '@/lib/alertLogger'
@@ -247,6 +248,11 @@ export const useStore = create<AppState>()(
           // how blacklisted PRs kept reaching the timeline. One check covers all ten
           // alert types. Inert unless the user has turned it on, and fails open.
           if (isSymbolBlocked(alert.symbol, state.config.hideBlockedSymbols)) {
+            return state
+          }
+          // A stock whose halts the user muted for the day ("I decided early on
+          // I wouldn't trade WFF"). No row, so no sound. See lib/haltMute.
+          if (isHaltMuted(alert, state.config.mutedHalts)) {
             return state
           }
           // Cleared-timeline floor — once the user clicks "Clear All Alerts",
