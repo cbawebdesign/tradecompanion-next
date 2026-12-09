@@ -220,3 +220,51 @@ describe('the sync loop itself', () => {
     expect(src).toMatch(/\[watchlists, flaggedSymbols, alertSubscriptions, standaloneAlerts, config/)
   })
 })
+
+describe('per-device settings (Justin, Dec 7: desktop loud, iPad silent, different layouts)', () => {
+  const local = {
+    audioEnabled: false, audioCategories: { halts: false }, ttsEnabled: false, audioPausedUntil: 123,
+    alertBarHeightPercent: 45, watchlistSplitPercent: 30, flaggedListSplitPercent: 60,
+  }
+
+  it('none of them leave this device', () => {
+    seed()
+    useStore.setState({ config: { ...useStore.getState().config, ...local } as any })
+    const p = buildSyncPayload(useStore.getState())!
+    const blob = JSON.parse(p.configs.webConfig)
+    for (const k of Object.keys(local)) {
+      expect(blob[k], k).toBeUndefined()
+      expect((p.configs as Record<string, unknown>)[k], k).toBeUndefined()
+    }
+  })
+
+  it('changing them does not trigger a save to other copies', () => {
+    seed()
+    const before = payloadHash(buildSyncPayload(useStore.getState())!)
+    useStore.setState({ config: { ...useStore.getState().config, ...local } as any })
+    expect(payloadHash(buildSyncPayload(useStore.getState())!)).toBe(before)
+  })
+
+  it("another device's values (or an old saved doc carrying them) don't overwrite this one", () => {
+    seed()
+    const p = buildSyncPayload(useStore.getState())!
+    const theirs = {
+      ...JSON.parse(p.configs.webConfig),
+      audioEnabled: true, audioCategories: { halts: true }, ttsEnabled: true, audioPausedUntil: 999,
+      alertBarHeightPercent: 25, watchlistSplitPercent: 50, flaggedListSplitPercent: 50,
+    }
+    useStore.setState({ config: { ...useStore.getState().config, ...local } as any })
+    applyServerStateToStore({ ...p, configs: { ...p.configs, webConfig: JSON.stringify(theirs), audioEnabled: 'true' }, revision: 3 })
+    const cfg = useStore.getState().config as unknown as Record<string, unknown>
+    for (const [k, v] of Object.entries(local)) expect(cfg[k], k).toEqual(v)
+  })
+
+  it('everything else still syncs', () => {
+    seed()
+    const doc = asDoc(buildSyncPayload(useStore.getState())!)
+    fresh()
+    applyServerStateToStore(doc)
+    expect(useStore.getState().config.theme).toBe('blue')
+    expect(useStore.getState().config.starredThemes).toEqual(['Payments'])
+  })
+})

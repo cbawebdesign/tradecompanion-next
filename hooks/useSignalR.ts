@@ -641,12 +641,10 @@ export function useSignalR() {
             read: false,
             url,
           }
+          // One sound per press release, chosen by the audio rules from the
+          // headline. The FilteredPR copy below collapses into this alert as a
+          // duplicate, so it never sounds on its own.
           const shown = addAlert(alert)
-          // One sound per press release. A keyword match changes what's read
-          // out ("[+] headline"), not how many times it sounds: the filtered
-          // copy below collapses into this alert as a duplicate, so before it
-          // only ever produced a second beep.
-          let spoken = alert.message
 
           // FilteredPR: check keyword match and fire additional alert if matched
           const cfg = configRef.current
@@ -666,11 +664,10 @@ export function useSignalR() {
                 url,
               }
               addAlert(filteredAlert)
-              spoken = filteredAlert.message
               console.log(`FilteredPR: KEYWORD MATCH for ${symbol} (pos=${isPositive}, neg=${isNegative})`)
             }
           }
-          if (shown) announceAlert(alert, spoken)
+          if (shown) announceAlert(alert)
         })
 
         // 40%+ intraday gainer scanner: one line per symbol per day. Filtered against

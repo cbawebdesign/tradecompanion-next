@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { isPopoutWindow } from '../lib/popout'
-import { handleAlertAudio } from '../lib/alertAudio'
+import { planAlertAudio } from '../lib/alertAudio'
 
 const g = globalThis as any
 const at = (pathname: string) => { g.window = { location: { pathname } } }
@@ -16,13 +16,9 @@ describe('pop-out windows', () => {
     delete g.window; expect(isPopoutWindow()).toBe(false)
   })
 
-  it('stay silent — the main window plays and reads out the alert', () => {
-    let spoke = 0
-    g.speechSynthesis = { speak: () => { spoke++ }, getVoices: () => [], cancel: () => {} }
-    const cfg = { audioEnabled: true, ttsEnabled: true, alertSounds: {} }
+  it('stay silent — the main window plays the alert', () => {
     at('/pop/alertbar')
-    g.window.speechSynthesis = g.speechSynthesis
-    handleAlertAudio('news', 'ARAI news', cfg)
-    expect(spoke).toBe(0)
+    const plan = planAlertAudio({ id: 'x', symbol: 'ARAI', message: 'ARAI news', type: 'scanner', color: '', timestamp: new Date(), read: false })
+    expect(plan).toEqual({ silent: 'popout' })
   })
 })

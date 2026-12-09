@@ -1,0 +1,426 @@
+[
+ {
+  "id": "recXLSmVs27Nnuf6K",
+  "fields": {
+   "TC Alert Type": "TC Price Alert",
+   "TC Alert Message": "ALL",
+   "Audio File": "06-price-alert.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attFmJNBbKkVHHuFh",
+     "url": "https://dl.airtable.com/x",
+     "filename": "06-price-alert.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recqCIB1qgXdGOwhS",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "\"X Brief\"",
+   "Audio File": "16-x-brief.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attYH55ShrMmFu0cz",
+     "url": "https://dl.airtable.com/x",
+     "filename": "16-x-brief.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "reclZGY7Oz15fLLJ2",
+  "fields": {
+   "TC Alert Type": "Catalyst PR",
+   "TC Alert Message": "ALL",
+   "Audio File": "15-catalyst.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attWACPo0ospt7CM3",
+     "url": "https://dl.airtable.com/x",
+     "filename": "15-catalyst.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "reckuWrPvyXV5ojq6",
+  "fields": {
+   "TC Alert Type": "Press Release",
+   "TC Alert Message": "ALL",
+   "Audio File": "14-press-release.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attHjKhUEsqac8bK6",
+     "url": "https://dl.airtable.com/x",
+     "filename": "14-press-release.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recr9cZWSXLgQDH5i",
+  "fields": {
+   "TC Alert Type": "Filing",
+   "TC Alert Message": "MOST",
+   "Audio File": "13-filing.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "att2mJRheyMBPc2R1",
+     "url": "https://dl.airtable.com/x",
+     "filename": "13-filing.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recaDdoiXBMk1DCTG",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Bullish Reclaim",
+   "Audio File": "01-bullish-reclaim.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attz1aIjBoGSrZUmf",
+     "url": "https://dl.airtable.com/x",
+     "filename": "01-bullish-reclaim.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recdebbcRFDzREoVD",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Bullish Trend",
+   "Audio File": "02-bullish-trend.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attE7M4ztn59XItYl",
+     "url": "https://dl.airtable.com/x",
+     "filename": "02-bullish-trend.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recjgnkzd4FgBMzhc",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Bearish Trend",
+   "Audio File": "03-bearish-trend.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attMuFP2PyGeGXuI3",
+     "url": "https://dl.airtable.com/x",
+     "filename": "03-bearish-trend.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recRGBtDTqBfPMQ3V",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Lost VWAP",
+   "Audio File": "04-lost-vwap.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attEJLE86naWCHWfq",
+     "url": "https://dl.airtable.com/x",
+     "filename": "04-lost-vwap.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recZ7pXsIeNqEZIGQ",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Potential Reversal",
+   "Audio File": "05-potential-reversal.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attzPipeNJKCpFNJJ",
+     "url": "https://dl.airtable.com/x",
+     "filename": "05-potential-reversal.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "reciIivGeqn2rSVw0",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Crossing",
+   "Audio File": "06-price-alert.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attmEPBw6B0wewpyQ",
+     "url": "https://dl.airtable.com/x",
+     "filename": "06-price-alert.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "receGDWEjk8LMXANo",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Reclaimed Open",
+   "Audio File": "07-reclaimed-open",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attFsv3SNb2FZlNtk",
+     "url": "https://dl.airtable.com/x",
+     "filename": "07-reclaimed-open.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recPLPp4dOp7QWNRt",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Lost Open",
+   "Audio File": "08-lost-open.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attk6eRYO2ftGgHLd",
+     "url": "https://dl.airtable.com/x",
+     "filename": "08-lost-open.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recudwIEE2f8ZCDKS",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Halted Down",
+   "Audio File": "09-halted-down.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attGEbnotgIR5k9eM",
+     "url": "https://dl.airtable.com/x",
+     "filename": "09-halted-down.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "reci4jaWhOGHVTFAo",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Halted Up",
+   "Audio File": "10-halted-up.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attxkC3mMZKNICh0X",
+     "url": "https://dl.airtable.com/x",
+     "filename": "10-halted-up.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recBzrdLeEotgCxhj",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "Open Price",
+   "Audio File": "11-open-price.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attF5evP3Ok2NBKLR",
+     "url": "https://dl.airtable.com/x",
+     "filename": "11-open-price.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "rec0O77ZdZZ5TO3lU",
+  "fields": {
+   "TC Alert Type": "Scanner",
+   "TC Alert Message": "ALL",
+   "Audio File": "12-scanner",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attxNMPT5tn5cKb6N",
+     "url": "https://dl.airtable.com/x",
+     "filename": "12-scanner.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "reczJN9puE5PtEheq",
+  "fields": {
+   "TC Alert Type": "Trade Exchange",
+   "TC Alert Message": "NONE",
+   "Live in TC": true
+  }
+ },
+ {
+  "id": "rec0vQVmIb7Zfnhmx",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "VWAP Reclaim",
+   "Audio File": "17-reclaimed-vwap.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "atthv0yFPNfOH25YV",
+     "url": "https://dl.airtable.com/x",
+     "filename": "17-reclaimed-vwap.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recWGvxv8MqA7Tt6b",
+  "fields": {
+   "TC Alert Type": "Filing",
+   "TC Alert Message": "S-1",
+   "Audio File": "18-s-1.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attGVCmAzKLkokZ5C",
+     "url": "https://dl.airtable.com/x",
+     "filename": "18-s-1.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recnoSWQ0eLVKefGz",
+  "fields": {
+   "TC Alert Type": "Filing",
+   "TC Alert Message": "S-1/A",
+   "Audio File": "19-s-1-amendment.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "att4ef9JwUxN7uWiC",
+     "url": "https://dl.airtable.com/x",
+     "filename": "19-s-1-amendment.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recxgN1HtKaVUuCEl",
+  "fields": {
+   "TC Alert Type": "Filing ",
+   "TC Alert Message": "F-1",
+   "Audio File": "20-f-1.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "att6qlkONtDjz8ZNv",
+     "url": "https://dl.airtable.com/x",
+     "filename": "20-f-1.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "rec3YPLvPkfp3LDR9",
+  "fields": {
+   "TC Alert Type": "Filing",
+   "TC Alert Message": "F-1/A",
+   "Audio File": "21-f-1-amendment.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attmbLeLEkaTqMFsH",
+     "url": "https://dl.airtable.com/x",
+     "filename": "21-f-1-amendment.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recFk3iqq5ZzOeund",
+  "fields": {
+   "TC Alert Type": "Filing ",
+   "TC Alert Message": "424B5",
+   "Audio File": "23-424b5.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attjLOt4CTge0WWve",
+     "url": "https://dl.airtable.com/x",
+     "filename": "23-424b5.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ },
+ {
+  "id": "recv5QTFgwMp6YJKv",
+  "fields": {
+   "TC Alert Type": "Webhook",
+   "TC Alert Message": "SOME",
+   "Live in TC": true
+  }
+ },
+ {
+  "id": "recevaMAYpInUYRAF",
+  "fields": {
+   "TC Alert Type": "Filing",
+   "TC Alert Message": "EFFECT",
+   "Audio File": "22-form-effect.wav",
+   "Live in TC": true,
+   "Attachments": [
+    {
+     "id": "attrLF0w4ndTgixeD",
+     "url": "https://dl.airtable.com/x",
+     "filename": "22-form-effect.wav",
+     "type": "audio/wav"
+    }
+   ]
+  }
+ }
+]

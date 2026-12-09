@@ -1,6 +1,7 @@
 "use client"
 
 import { useStore } from '@/store/useStore'
+import { AudioCategoryList } from '@/components/AudioControls'
 import { useState, useEffect, useCallback } from 'react'
 import { proxyUrl } from '@/lib/proxyUrl'
 import { forceCosmosSyncNow } from '@/hooks/useCosmosSync'
@@ -19,7 +20,7 @@ const THEMES: { value: AppTheme; label: string; description: string }[] = [
   { value: 'nebula', label: 'Nebula', description: 'Deep purple and blue cosmic vibes' },
 ]
 
-const APP_VERSION = '2.8.88'
+const APP_VERSION = '2.8.91'
 
 export function SettingsPage() {
   const { config, updateConfig, connectionState, watchlists, setWatchlists, flaggedSymbols, alertSubscriptions, reorderWatchlists } = useStore()
@@ -691,67 +692,13 @@ export function SettingsPage() {
           </div>
         </section>
 
-        {/* Audio & TTS */}
+        {/* Audio alerts */}
         <section className="glass-panel rounded-lg p-4">
-          <h3 className="text-lg font-semibold mb-4" style={{ color: 'var(--text-secondary)' }}>Audio & Speech</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Text-to-Speech</label>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Speak alert messages aloud (Web Speech API)</p>
-              </div>
-              <button
-                onClick={() => updateConfig({ ttsEnabled: !config.ttsEnabled })}
-                className={`w-12 h-6 rounded-full transition-colors ${config.ttsEnabled ? 'bg-blue-600' : 'bg-gray-600'}`}
-              >
-                <span className={`block w-5 h-5 rounded-full bg-white transform transition-transform ${config.ttsEnabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-sm mb-2" style={{ color: 'var(--text-muted)' }}>Per-Type Alert Sounds</label>
-              <div className="space-y-2">
-                {Object.entries(config.alertSounds || {}).map(([type, sound]) => (
-                  <div key={type} className="flex items-center gap-3 text-xs">
-                    <span className="w-24 font-mono" style={{ color: 'var(--text-primary)' }}>{type}</span>
-                    <label className="flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
-                      <input
-                        type="checkbox"
-                        checked={sound.enabled}
-                        onChange={() => {
-                          const updated = { ...config.alertSounds, [type]: { ...sound, enabled: !sound.enabled } }
-                          updateConfig({ alertSounds: updated })
-                        }}
-                      />
-                      On
-                    </label>
-                    <label style={{ color: 'var(--text-muted)' }}>Hz:</label>
-                    <input
-                      type="number"
-                      value={sound.frequency}
-                      onChange={(e) => {
-                        const updated = { ...config.alertSounds, [type]: { ...sound, frequency: parseInt(e.target.value) || 800 } }
-                        updateConfig({ alertSounds: updated })
-                      }}
-                      className="w-16 text-xs"
-                      style={{ background: 'var(--bg-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-primary)', padding: '2px 4px', borderRadius: '4px' }}
-                    />
-                    <label style={{ color: 'var(--text-muted)' }}>ms:</label>
-                    <input
-                      type="number"
-                      value={sound.duration}
-                      onChange={(e) => {
-                        const updated = { ...config.alertSounds, [type]: { ...sound, duration: parseInt(e.target.value) || 150 } }
-                        updateConfig({ alertSounds: updated })
-                      }}
-                      className="w-16 text-xs"
-                      style={{ background: 'var(--bg-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-primary)', padding: '2px 4px', borderRadius: '4px' }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <h3 className="text-lg font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>Audio Alerts</h3>
+          <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+            Which alerts make sound. The same switches, plus Pause, are on the alert timeline header.
+          </p>
+          <AudioCategoryList showTest />
         </section>
 
         {/* AHK / Script Execution */}
@@ -934,19 +881,6 @@ export function SettingsPage() {
                           onChange={(e) => setSub(type, { enabled: e.target.checked })}
                         />
                         <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{label}</span>
-                      </label>
-                      <label
-                        className="flex items-center gap-1.5 cursor-pointer"
-                        style={{ opacity: cur.enabled ? 1 : 0.4 }}
-                        title="Play audio when this type fires for a flagged symbol"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={cur.audioEnabled}
-                          disabled={!cur.enabled}
-                          onChange={(e) => setSub(type, { audioEnabled: e.target.checked })}
-                        />
-                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>audio</span>
                       </label>
                     </li>
                   )
