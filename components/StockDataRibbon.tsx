@@ -247,6 +247,31 @@ function getNoteUsername(): string | null {
   return null
 }
 
+/**
+ * Market cap in millions (the StockData MarketCap field), from the shared cache
+ * or one fetch. null when TC holds no figure for the symbol. Used by the
+ * catalyst confirmer to pick its move threshold.
+ */
+export async function getMarketCapM(symbol: string, hubUrl: string): Promise<number | null> {
+  const upper = symbol.toUpperCase()
+  const fromCache = (sharedCache[upper] as any)?.MarketCap
+  if (typeof fromCache === 'number' && fromCache > 0) return fromCache
+  if (!hubUrl) return null
+  const baseApi = hubUrl.replace(/\/api\/?$/, '').replace(/\/$/, '') + '/api'
+  try {
+    const r = await fetch(proxyUrl(`${baseApi}/StockData?symbol=${encodeURIComponent(upper)}`))
+    if (!r.ok) return null
+    const item = normalizeStockData(await r.json())
+    sharedCache[upper] = item
+    persistCache()
+    notifyStockCache()
+    const cap = (item as any)?.MarketCap
+    return typeof cap === 'number' && cap > 0 ? cap : null
+  } catch {
+    return null
+  }
+}
+
 /** Background-preload StockData for a list of symbols into the shared cache */
 let _preloading = false
 export function preloadStockData(symbols: string[], hubUrl: string) {
