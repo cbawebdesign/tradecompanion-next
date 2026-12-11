@@ -57,7 +57,12 @@ function resolveAuditTimestamp(item: any): Date {
 // so audit-recovered items dedup against existing timeline entries instead of
 // double-printing. AlertsBySymbol response shape uses `time` for catalysts,
 // while polling uses `saveTime_et` — both must produce the same key.
-function buildAuditDedupKey(item: any, symbol: string, alertType: string, msg: string): string {
+export function buildAuditDedupKey(item: any, symbol: string, alertType: string, msg: string): string {
+  // TradingView (webhooks, halt alerts): the same tv:<id> key the live push and
+  // the tv/alerts backfill use, so a deleted alert's key matches this copy too.
+  // An audit: key here is how deleted halts reappeared (Justin, 12/10) —
+  // deletion for TradingView matches on the key alone, never on the message.
+  if (alertType === 'tradingview' && item.id) return `tv:${item.id}`
   if (item.dcn) return `filing:${item.cik}-${item.dcn}`
   if (item.id_long) return `tweet:${item.id_long}`
   if (item.id && alertType === 'trade_exchange') return `tx:${item.id}`
